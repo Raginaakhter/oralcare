@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { PageHero } from "@/components/SiteShell";
 import { ShieldIcon, CheckBadgeIcon, MailIcon } from "@/components/icons";
+import { getCmsPage, getStoreInfo } from "@/lib/api/server";
+import { listText } from "@/lib/store-info";
+import { CmsPageBody } from "@/components/CmsPageBody";
 
-export const metadata = {
+const defaultMetadata = {
   title: "Terms & Conditions - OralCareBD",
   description: "The rules that govern your use of OralCareBD.",
 };
@@ -33,7 +36,7 @@ const sections = [
     title: "4. Orders & Payment",
     body: [
       "All orders are subject to acceptance and availability. We may cancel orders due to pricing errors, stockouts, or suspected fraud.",
-      "Accepted payment methods: bKash, Nagad, Visa/Mastercard, and Cash on Delivery (where available).",
+      "{{PAYMENTS}}",
       "Your payment is processed securely by third-party providers. We do not store full card details.",
     ],
   },
@@ -47,7 +50,7 @@ const sections = [
   {
     title: "6. Returns & Refunds",
     body: [
-      "Unopened products may be returned within 7 days of delivery for a full refund. See our Return & Refund Policy for full details.",
+      "{{RETURNS}}",
       "Hygiene-sealed items (toothbrushes, mouth guards, flossers) are non-returnable once the seal is broken.",
     ],
   },
@@ -87,12 +90,25 @@ const sections = [
   {
     title: "12. Contact Us",
     body: [
-      "Questions about these terms? Email us at smile@oralcarebd.com or WhatsApp +61 451 807 841.",
+      "{{CONTACT}}",
     ],
   },
 ];
 
-export default function TermsPage() {
+/** Payment methods, return window and contact details come from Settings (GET /settings/public) and the Footer. */
+async function DefaultContent() {
+  const store = await getStoreInfo();
+  const fill: Record<string, string | null> = {
+    "{{PAYMENTS}}": store.paymentMethods.length ? `Accepted payment methods: ${listText(store.paymentMethods)}.` : null,
+    "{{RETURNS}}": store.returnDays
+      ? `Unopened products may be returned within ${store.returnDays} day${store.returnDays === 1 ? "" : "s"} of delivery. See our Return & Refund Policy for full details.`
+      : "See our Return & Refund Policy for how returns work.",
+    "{{CONTACT}}":
+      [store.email && `email us at ${store.email}`, store.phone && `call or WhatsApp ${store.phone}`].filter(Boolean).length > 0
+        ? `Questions about these terms? ${[store.email && `Email us at ${store.email}`, store.phone && `call or WhatsApp ${store.phone}`].filter(Boolean).join(" or ")}.`
+        : "Questions about these terms? Use the form on our Contact Us page.",
+  };
+  const shown = sections.map((s) => ({ ...s, body: s.body.map((l) => (l in fill ? fill[l] : l)).filter((l): l is string => !!l) }));
   return (
     <>
       <PageHero
@@ -125,7 +141,7 @@ export default function TermsPage() {
             On this page
           </div>
           <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-            {sections.map((s, i) => (
+            {shown.map((s, i) => (
               <li key={s.title}>
                 <a
                   href={`#section-${i + 1}`}
@@ -141,7 +157,7 @@ export default function TermsPage() {
 
         {/* Sections */}
         <div className="mt-8 space-y-6">
-          {sections.map((s, i) => (
+          {shown.map((s, i) => (
             <section
               id={`section-${i + 1}`}
               key={s.title}
@@ -158,6 +174,7 @@ export default function TermsPage() {
         </div>
 
         {/* Contact */}
+        {store.email && (
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-brand-soft via-white to-brand-soft p-8 ring-1 ring-brand/15">
           <div>
             <h3 className="text-lg font-black text-slate-900">Still have questions?</h3>
@@ -166,13 +183,14 @@ export default function TermsPage() {
             </p>
           </div>
           <a
-            href="mailto:smile@oralcarebd.com"
+            href={`mailto:${store.email}`}
             className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white shadow-lg shadow-brand/30 hover:-translate-y-0.5 hover:bg-brand-dark"
           >
             <MailIcon className="h-4 w-4" />
-            smile@oralcarebd.com
+            {store.email}
           </a>
         </div>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
           <Link href="/privacy-policy" className="hover:text-brand-dark">
@@ -190,4 +208,21 @@ export default function TermsPage() {
       </main>
     </>
   );
+}
+
+const SLUG = "terms";
+
+/** A version saved and published in the dashboard (Content → Pages) replaces the built-in text. */
+export async function generateMetadata() {
+  const cms = await getCmsPage(SLUG);
+  if (!cms) return defaultMetadata;
+  return {
+    title: cms.metaTitle || `${cms.title} - OralCareBD`,
+    description: cms.metaDescription || defaultMetadata.description,
+  };
+}
+
+export default async function TermsPage() {
+  const cms = await getCmsPage(SLUG);
+  return cms ? <CmsPageBody page={cms} /> : <DefaultContent />;
 }

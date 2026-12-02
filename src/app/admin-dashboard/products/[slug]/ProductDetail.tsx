@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { productsApi, type StockChangeType } from "@/lib/api";
+import { productsApi, uploadsApi, type StockChangeType } from "@/lib/api";
 import { brandName, categoryRef, productImage, variationLabel } from "@/lib/products";
 import { formatDateTime, formatPriceBDT, humanize } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
@@ -23,7 +23,7 @@ export function ProductDetail({ params }: { params: Promise<{ slug: string }> })
   const [histPage, setHistPage] = useState(1);
   const history = useAsync(() => (p ? productsApi.stockHistory(p._id, { page: histPage, limit: 10 }) : Promise.resolve(null)), [p?._id, histPage]);
 
-  const [imgUrl, setImgUrl] = useState("");
+  const [imgFile, setImgFile] = useState<File | null>(null);
   const [imgAlt, setImgAlt] = useState("");
   const [change, setChange] = useState("");
   const [type, setType] = useState<StockChangeType>("restock");
@@ -40,13 +40,19 @@ export function ProductDetail({ params }: { params: Promise<{ slug: string }> })
 
   const addImage = async (e: React.FormEvent) => {
     e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    if (!imgFile) return;
     setBusy(true);
-    const r = await run(() => productsApi.addImage(p._id, { url: imgUrl.trim(), ...(imgAlt.trim() ? { alt: imgAlt.trim() } : {}) }), "Image added");
+    const r = await run(async () => {
+      const up = await uploadsApi.product(imgFile);
+      return productsApi.addImage(p._id, { url: up.url, ...(imgAlt.trim() ? { alt: imgAlt.trim() } : {}) });
+    }, "Image added");
     setBusy(false);
     if (r) {
       void product.reload();
-      setImgUrl("");
+      setImgFile(null);
       setImgAlt("");
+      form.reset();
     }
   };
 
@@ -211,7 +217,13 @@ export function ProductDetail({ params }: { params: Promise<{ slug: string }> })
               })}
             </div>
             <form onSubmit={addImage} className="mt-4 grid gap-2 sm:grid-cols-[2fr_1fr_auto]">
-              <input type="url" required value={imgUrl} onChange={(e) => setImgUrl(e.target.value)} placeholder="https://…/image.jpg" className={inputCls} />
+              <input
+                type="file"
+                required
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(e) => setImgFile(e.target.files?.[0] ?? null)}
+                className={`${inputCls} file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1 file:text-xs file:font-bold file:text-white`}
+              />
               <input value={imgAlt} onChange={(e) => setImgAlt(e.target.value)} placeholder="Alt text" className={inputCls} />
               <button disabled={busy} className={btn.primary}>
                 Add image

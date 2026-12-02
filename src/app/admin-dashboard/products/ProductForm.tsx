@@ -151,7 +151,7 @@ export function ProductForm({ product, mode }: { product?: Product; mode: "creat
           <Field label="Weight (g)" name="weight" type="number" min={0} step="any" defaultValue={product?.weight} />
         </FormCard>
 
-        <FormCard title="Media" description="Upload photos from your device or paste image links. The first image is the main one.">
+        <FormCard title="Media" description="Upload photos from your device. The first image is the main one.">
           <ProductImagesField defaultValue={product?.images} />
           <ImageUploadField kind="product" label="Thumbnail" name="thumbnail" defaultValue={product?.thumbnail} hint="Optional. Defaults to the first image." />
         </FormCard>

@@ -6,9 +6,10 @@ import { SmartImage } from "@/components/SmartImage";
 import { useAdminAction } from "./AdminShell";
 
 /**
- * URL input + upload button. Uploads go to POST /admin/uploads/{banner|footer|content};
- * the returned /uploads/... path is made absolute because the CMS schemas
- * only accept full URLs.
+ * Image picked from the device (no URL typing). Uploads go to
+ * POST /admin/uploads/{banner|footer|content|product}; the returned /uploads/...
+ * path is made absolute because the CMS schemas only accept full URLs.
+ * The value travels in a hidden input named `name`.
  */
 export function ImageUploadField({
   label,
@@ -71,25 +72,30 @@ export function ImageUploadField({
           </span>
         )}
       </div>
-      <div className="flex gap-2">
-        <input
-          type="url"
-          name={name}
-          required={required}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="https://…"
-          className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-brand focus:bg-white"
-        />
+      <input type="hidden" name={name} value={value} />
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           disabled={busy}
           onClick={() => fileRef.current?.click()}
-          className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-brand disabled:opacity-50"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-brand disabled:opacity-50"
         >
-          {busy ? "Uploading…" : "Upload"}
+          {busy ? "Uploading…" : value ? "Replace image…" : "Upload image…"}
         </button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
+        {value && !uploaded && !required && (
+          <button type="button" onClick={() => setValue("")} className="text-[11px] font-bold text-rose-600 hover:underline">
+            Remove
+          </button>
+        )}
+        {required && !value && <span className="text-[11px] font-semibold text-rose-500">Required</span>}
+        <span className="text-[11px] text-slate-500">JPG, PNG, WebP, GIF or SVG · max 5 MB</span>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+          hidden
+          onChange={(e) => upload(e.target.files?.[0])}
+        />
       </div>
       {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
       {value && (

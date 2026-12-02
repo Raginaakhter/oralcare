@@ -13,7 +13,7 @@ import {
 import { HeaderNavActions } from "@/components/HeaderNavActions";
 import { MobileMenuDrawer, type MenuCategory } from "@/components/MobileMenuDrawer";
 
-/** Store contact details, from the CMS footer settings (GET /footer). */
+/** Store contact details from Settings / Footer (see lib/store-info). Empty strings when not set. */
 export interface SiteContact {
   phone: string;
   whatsappHref: string;
@@ -24,18 +24,21 @@ export function AnnouncementBar({
   contact,
   freeShippingThreshold,
   codAvailable,
+  returnDays,
 }: {
   contact: SiteContact;
   freeShippingThreshold: number | null;
   codAvailable: boolean;
+  /** Settings → Checkout & Tax → return window; hidden when not set. */
+  returnDays: number | null;
 }) {
-  // Store promises only; delivery facts come from GET /shipping/methods.
+  // Delivery facts come from GET /shipping/methods, the return window from GET /settings/public.
   const ticker = [
     ...(freeShippingThreshold
       ? [{ icon: <TruckIcon className="h-3.5 w-3.5" />, text: `Free Delivery over ৳${freeShippingThreshold.toLocaleString("en-US")}` }]
       : [{ icon: <TruckIcon className="h-3.5 w-3.5" />, text: "Delivery to all 64 districts" }]),
     { icon: <SparkIcon className="h-3.5 w-3.5" />, text: "100% Authentic Products" },
-    { icon: <SparkIcon className="h-3.5 w-3.5" />, text: "7 Days Easy Return" },
+    ...(returnDays ? [{ icon: <SparkIcon className="h-3.5 w-3.5" />, text: `${returnDays} Day${returnDays === 1 ? "" : "s"} Easy Return` }] : []),
     { icon: <SparkIcon className="h-3.5 w-3.5" />, text: "Dentist Approved" },
     ...(codAvailable ? [{ icon: <SparkIcon className="h-3.5 w-3.5" />, text: "Cash on Delivery Available" }] : []),
   ];
@@ -69,13 +72,15 @@ export function AnnouncementBar({
         </div>
 
         {/* Phone/WhatsApp (right) */}
-        <a
-          href={contact.whatsappHref}
-          className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold text-white/90 transition hover:text-white sm:inline-flex"
-        >
-          <WhatsappIcon className="h-3.5 w-3.5 text-brand" />
-          {contact.phone}
-        </a>
+        {contact.phone && (
+          <a
+            href={contact.whatsappHref || contact.telHref}
+            className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold text-white/90 transition hover:text-white sm:inline-flex"
+          >
+            <WhatsappIcon className="h-3.5 w-3.5 text-brand" />
+            {contact.phone}
+          </a>
+        )}
       </div>
     </div>
   );
@@ -255,6 +260,7 @@ function AccountMenu() {
 }
 
 export function FloatingWhatsapp({ contact }: { contact: SiteContact }) {
+  if (!contact.whatsappHref) return null;
   return (
     <a
       href={contact.whatsappHref}

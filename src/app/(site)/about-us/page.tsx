@@ -10,8 +10,10 @@ import {
   SparkIcon,
   ArrowRightIcon,
 } from "@/components/icons";
+import { getCmsPage } from "@/lib/api/server";
+import { CmsPageBody } from "@/components/CmsPageBody";
 
-export const metadata = {
+const defaultMetadata = {
   title: "About Us - OralCareBD",
   description:
     "Oral Care BD brings the best of Australian oral care products to your doorstep with quality and convenience.",
@@ -44,7 +46,7 @@ const values = [
   },
 ];
 
-export default async function AboutPage() {
+async function DefaultContent() {
   // Live numbers only: product total, brand count and (once reviews exist) the store rating.
   const [products, brands, categories, rating] = await Promise.all([
     getProducts({ limit: 1 }),
@@ -181,4 +183,21 @@ export default async function AboutPage() {
       </main>
     </>
   );
+}
+
+const SLUG = "about-us";
+
+/** A version saved and published in the dashboard (Content → Pages) replaces the built-in text. */
+export async function generateMetadata() {
+  const cms = await getCmsPage(SLUG);
+  if (!cms) return defaultMetadata;
+  return {
+    title: cms.metaTitle || `${cms.title} - OralCareBD`,
+    description: cms.metaDescription || defaultMetadata.description,
+  };
+}
+
+export default async function AboutPage() {
+  const cms = await getCmsPage(SLUG);
+  return cms ? <CmsPageBody page={cms} /> : <DefaultContent />;
 }

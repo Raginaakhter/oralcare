@@ -13,31 +13,54 @@ import {
   ArrowRightIcon,
   CheckBadgeIcon,
 } from "@/components/icons";
-import { site } from "@/lib/site-data";
 import { useStore } from "@/context/StoreContext";
+import { useStoreInfo } from "@/lib/hooks";
+import { contactApi, errorMessage } from "@/lib/api";
 
 export default function ContactPage() {
   const { showToast } = useStore();
+  // Phone, email, address and social links from Settings / Footer (GET /settings/public, /footer).
+  const store = useStoreInfo();
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [orderNumber, setOrderNumber] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot — stays empty for real visitors
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !message.trim()) return;
-
-    setSubmitted(true);
-    showToast("Message sent! Our customer care team will reply shortly.", "success");
-    setName("");
-    setPhone("");
-    setEmail("");
-    setSubject("");
-    setMessage("");
-    setTimeout(() => setSubmitted(false), 5000);
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await contactApi.submit({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim() || undefined,
+        subject: subject.trim(),
+        message: message.trim(),
+        orderNumber: orderNumber.trim() || undefined,
+        website: website || undefined,
+      });
+      setSubmitted(res.data.ticketNumber);
+      showToast(res.message ?? "Message sent! Our customer care team will reply shortly.", "success");
+      setName("");
+      setPhone("");
+      setEmail("");
+      setSubject("");
+      setMessage("");
+      setOrderNumber("");
+    } catch (err) {
+      setError(errorMessage(err, "Could not send your message. Please try again."));
+    } finally {
+      setSending(false);
+    }
   };
 
   const contactCards: {
@@ -47,26 +70,38 @@ export default function ContactPage() {
     href?: string;
     accent: "emerald" | "blue";
   }[] = [
-    {
-      icon: <PhoneIcon className="h-6 w-6" />,
-      label: "Call / WhatsApp",
-      value: site.phone,
-      href: site.phoneHref,
-      accent: "emerald",
-    },
-    {
-      icon: <MailIcon className="h-6 w-6" />,
-      label: "Email Support",
-      value: site.email,
-      href: `mailto:${site.email}`,
-      accent: "blue",
-    },
-    {
-      icon: <PinIcon className="h-6 w-6" />,
-      label: "Dhaka Hub & Origin",
-      value: "Gulshan, Dhaka & Sydney, Australia",
-      accent: "emerald",
-    },
+    ...(store.phone
+      ? [
+          {
+            icon: <PhoneIcon className="h-6 w-6" />,
+            label: "Call / WhatsApp",
+            value: store.phone,
+            href: store.whatsappHref || store.telHref,
+            accent: "emerald" as const,
+          },
+        ]
+      : []),
+    ...(store.email
+      ? [
+          {
+            icon: <MailIcon className="h-6 w-6" />,
+            label: "Email Support",
+            value: store.email,
+            href: `mailto:${store.email}`,
+            accent: "blue" as const,
+          },
+        ]
+      : []),
+    ...(store.address
+      ? [
+          {
+            icon: <PinIcon className="h-6 w-6" />,
+            label: "Address",
+            value: store.address,
+            accent: "emerald" as const,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -137,8 +172,13 @@ export default function ContactPage() {
               {submitted && (
                 <div className="mt-4 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
                   <CheckBadgeIcon className="h-5 w-5 text-emerald-600" />
-                  <span>Thank you! Your message has been received. We will respond shortly.</span>
+                  <span>
+                    Thank you! Your message has been received (ticket <strong>{submitted}</strong>). We will reply by email.
+                  </span>
                 </div>
+              )}
+              {error && (
+                <div className="mt-4 rounded-2xl bg-rose-50 p-4 text-xs text-rose-800 ring-1 ring-rose-200">{error}</div>
               )}
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -150,6 +190,8 @@ export default function ContactPage() {
                     <input
                       type="text"
                       required
+                      minLength={2}
+                      maxLength={120}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your full name"
@@ -172,10 +214,12 @@ export default function ContactPage() {
 
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Email Address
+                    Email Address <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="email"
+                    required
+                    maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -185,10 +229,13 @@ export default function ContactPage() {
 
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Subject / Concern
+                    Subject / Concern <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
+                    required
+                    minLength={3}
+                    maxLength={200}
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="e.g. Inquiring about Whitening kit compatibility"
@@ -203,6 +250,8 @@ export default function ContactPage() {
                   <textarea
                     rows={4}
                     required
+                    minLength={5}
+                    maxLength={5000}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="How can we assist your oral care routine?..."
@@ -210,11 +259,35 @@ export default function ContactPage() {
                   />
                 </div>
 
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">Order Number (if any)</label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={orderNumber}
+                    onChange={(e) => setOrderNumber(e.target.value)}
+                    placeholder="e.g. OC-261202-0012"
+                    className="w-full rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  />
+                </div>
+
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  className="hidden"
+                />
+
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-xs font-bold text-white shadow-md hover:bg-brand-dark transition"
+                  disabled={sending}
+                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-xs font-bold text-white shadow-md hover:bg-brand-dark transition disabled:opacity-60"
                 >
-                  Send Message <ArrowRightIcon className="h-4 w-4" />
+                  {sending ? "Sending…" : "Send Message"} <ArrowRightIcon className="h-4 w-4" />
                 </button>
               </form>
             </div>
@@ -227,15 +300,17 @@ export default function ContactPage() {
               <p className="mt-2 text-xs opacity-90 leading-relaxed">
                 Need immediate product recommendations or order status? Connect directly with our live care staff on WhatsApp.
               </p>
-              <a
-                href={site.phoneHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-bold text-brand-dark hover:bg-slate-100 shadow-md transition"
-              >
-                <WhatsappIcon className="h-4 w-4" />
-                Chat on WhatsApp Now
-              </a>
+              {store.whatsappHref && (
+                <a
+                  href={store.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-bold text-brand-dark hover:bg-slate-100 shadow-md transition"
+                >
+                  <WhatsappIcon className="h-4 w-4" />
+                  Chat on WhatsApp Now
+                </a>
+              )}
             </div>
 
             <div className="rounded-3xl bg-white p-6 ring-1 ring-slate-100 shadow-sm">
@@ -256,38 +331,47 @@ export default function ContactPage() {
               </ul>
             </div>
 
-            <div className="rounded-3xl bg-white p-6 ring-1 ring-slate-100 shadow-sm">
-              <h3 className="text-sm font-bold text-slate-900">Follow Our Community</h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Join our Facebook and Instagram for giveaways and smile tips.
-              </p>
-              <div className="mt-4 flex gap-3">
-                <a
-                  href="https://facebook.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand-dark hover:bg-brand hover:text-white transition"
-                >
-                  <FacebookIcon className="h-5 w-5" />
-                </a>
-                <a
-                  href="https://instagram.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand-dark hover:bg-brand hover:text-white transition"
-                >
-                  <InstagramIcon className="h-5 w-5" />
-                </a>
-                <a
-                  href={site.phoneHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white transition ring-1 ring-emerald-200"
-                >
-                  <WhatsappIcon className="h-5 w-5" />
-                </a>
+            {(store.social.facebook || store.social.instagram || store.whatsappHref) && (
+              <div className="rounded-3xl bg-white p-6 ring-1 ring-slate-100 shadow-sm">
+                <h3 className="text-sm font-bold text-slate-900">Follow Our Community</h3>
+                <p className="mt-1 text-xs text-slate-500">Giveaways, smile tips and new arrivals.</p>
+                <div className="mt-4 flex gap-3">
+                  {store.social.facebook && (
+                    <a
+                      href={store.social.facebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Facebook"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand-dark hover:bg-brand hover:text-white transition"
+                    >
+                      <FacebookIcon className="h-5 w-5" />
+                    </a>
+                  )}
+                  {store.social.instagram && (
+                    <a
+                      href={store.social.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Instagram"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand-dark hover:bg-brand hover:text-white transition"
+                    >
+                      <InstagramIcon className="h-5 w-5" />
+                    </a>
+                  )}
+                  {store.whatsappHref && (
+                    <a
+                      href={store.whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="WhatsApp"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white transition ring-1 ring-emerald-200"
+                    >
+                      <WhatsappIcon className="h-5 w-5" />
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
       </main>

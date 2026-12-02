@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
-import { AdminNav, AdminNavList } from "./AdminNav";
+import { AdminMobileNav, AdminNav, AdminNavList } from "./AdminNav";
+import { NotificationBell } from "./NotificationBell";
 import { AdminGate, AdminUserMenu } from "./AdminShell";
 import { AdminSearch } from "./AdminSearch";
 
@@ -30,6 +31,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md sm:gap-4 sm:px-6 lg:px-8">
+          <Suspense fallback={null}>
+            <AdminMobileNav />
+          </Suspense>
           <Link href="/admin-dashboard" className="flex items-center gap-2 lg:hidden">
             <Image src="/images/logo.png" alt="OralCareBD" width={200} height={62} preload loading="eager" className="h-9 w-auto" />
           </Link>
@@ -43,6 +47,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             >
               View Store
             </Link>
+            <NotificationBell />
             <AdminUserMenu />
           </div>
         </header>

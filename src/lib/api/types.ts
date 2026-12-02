@@ -45,6 +45,7 @@ export type Permission =
   | "catalog:manage"
   | "orders:read"
   | "orders:manage"
+  | "orders:delete"
   | "returns:manage"
   | "payments:read"
   | "refunds:manage"
@@ -52,7 +53,13 @@ export type Permission =
   | "coupons:manage"
   | "content:manage"
   | "reviews:manage"
-  | "staff:manage";
+  | "staff:manage"
+  | "support:manage"
+  | "promotions:manage"
+  | "expenses:manage"
+  | "reports:read"
+  | "settings:manage"
+  | "activity:read";
 
 export interface AuthUser {
   id: ID;
@@ -580,6 +587,8 @@ export interface ShippingMethod {
   charge: number;
   estimatedDays: { min: number; max: number };
   codAvailable: boolean;
+  /** Extra charge per started kg above `includedWeightKg`. */
+  perKg?: number;
 }
 
 export type ShippingMethodCode = "inside_dhaka" | "outside_dhaka" | "express_dhaka";
@@ -588,6 +597,9 @@ export interface ShippingMethodsResult {
   methods: ShippingMethod[];
   freeShippingThreshold: number | null;
   currency: string;
+  includedWeightKg?: number;
+  codChargePercent?: number;
+  districtOverrides?: { district: string; charge: number }[];
 }
 
 export interface ShippingCalculation {
@@ -659,6 +671,14 @@ export const ORDER_STATUSES: OrderStatus[] = [
   "refunded",
   "failed",
 ];
+
+/**
+ * Mirrors the backend rule for DELETE /admin/orders/:id: cancelled or failed
+ * orders with no money taken (the backend also checks refunds and returns).
+ */
+export const isDeletableOrder = (o: { status: OrderStatus; paymentStatus: string }): boolean =>
+  (o.status === "cancelled" || o.status === "failed") &&
+  !["paid", "partially_refunded", "refunded"].includes(o.paymentStatus);
 
 /** Mirrors backend ORDER_STATUS_TRANSITIONS so the UI only offers legal moves. */
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {

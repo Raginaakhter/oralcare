@@ -475,6 +475,8 @@ export const adminOrdersApi = {
     request<ShipmentResult>(`/admin/orders/${id}/shipment/sync`, { method: "POST" }),
   cancel: (id: ID, reason: string) =>
     request<Order>(`/admin/orders/${id}/cancel`, { method: "PATCH", body: { reason } }),
+  /** Only cancelled / failed orders with no payment, refund or return on record. */
+  remove: (id: ID) => request<{ id: ID; orderNumber: string }>(`/admin/orders/${id}`, { method: "DELETE" }),
   reviewCancellation: (id: ID, body: { action: "approve" | "reject"; note?: string }) =>
     request<Order>(`/admin/orders/${id}/cancellation-request`, { method: "PATCH", body }),
   addNote: (id: ID, body: { note: string; visibility?: "internal" | "customer" }) =>

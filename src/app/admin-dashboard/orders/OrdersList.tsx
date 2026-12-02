@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { adminOrdersApi, ORDER_STATUSES, type AdminOrderListQuery } from "@/lib/api";
+import { adminOrdersApi, isDeletableOrder, ORDER_STATUSES, type AdminOrderListQuery } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { DeleteButton } from "../DeleteButton";
 import { formatDateTime, formatPriceBDT, humanize } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
@@ -13,6 +15,8 @@ import { EmptyRow, Loader, Pagination, btn, inputCls, useAdminAction } from "../
 export function OrdersList() {
   const sp = useSearchParams();
   const run = useAdminAction();
+  const { can } = useAuth();
+  const canDelete = can("orders:delete");
   const [search, setSearch] = useState(sp.get("search") ?? "");
   const [q, setQ] = useState<AdminOrderListQuery>({
     page: 1,
@@ -182,13 +186,27 @@ export function OrdersList() {
                       <div className="mt-1 text-[10px] uppercase text-slate-500">{o.paymentMethod}</div>
                     </td>
                     <td className="px-6 py-3 text-right">
-                      <Link
-                        href={`/admin-dashboard/orders/${o._id}`}
-                        aria-label="Open"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                      >
-                        <EyeIcon />
-                      </Link>
+                      <div className="inline-flex items-center gap-1">
+                        <Link
+                          href={`/admin-dashboard/orders/${o._id}`}
+                          aria-label="Open"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                        >
+                          <EyeIcon />
+                        </Link>
+                        {canDelete && isDeletableOrder(o) && (
+                          <DeleteButton
+                            label="Delete order"
+                            itemLabel={`order ${o.orderNumber}`}
+                            body={`Order ${o.orderNumber} and its history will be removed for good. This cannot be undone.`}
+                            onConfirm={async () => {
+                              const r = await run(() => adminOrdersApi.remove(o._id), `Order ${o.orderNumber} deleted`);
+                              if (r) void list.reload();
+                              return r !== undefined;
+                            }}
+                          />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

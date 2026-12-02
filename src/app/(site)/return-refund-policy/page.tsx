@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHero } from "@/components/SiteShell";
 import {
   ReturnIcon,
@@ -7,19 +8,20 @@ import {
   WhatsappIcon,
   ArrowRightIcon,
 } from "@/components/icons";
-import { site } from "@/lib/site-data";
+import { getCmsPage, getStoreInfo } from "@/lib/api/server";
+import { CmsPageBody } from "@/components/CmsPageBody";
 
-export const metadata = {
+const defaultMetadata = {
   title: "Return & Refund Policy - OralCareBD",
   description:
-    "7-day easy return policy on all unopened items. How to request a refund or replacement.",
+    "How to return unopened items and request a refund or replacement.",
 };
 
 const steps = [
   {
     n: "01",
-    title: "Contact Us Within 7 Days",
-    desc: "WhatsApp or email us within 7 days of delivery with your order number and reason.",
+    title: "Request a Return",
+    desc: "Open the order under My Account → My Orders and choose Return, with the reason and photos if needed.",
     accent: "emerald",
   },
   {
@@ -37,7 +39,7 @@ const steps = [
   {
     n: "04",
     title: "Refund Processed",
-    desc: "Once we inspect the item, your refund lands back in your account in 5-7 business days.",
+    desc: "Once we receive and check the item, we send your refund by the method you chose.",
     accent: "blue",
   },
 ];
@@ -53,10 +55,13 @@ const nonEligible = [
   "Opened hygiene-sealed items (toothbrushes, mouth guards, floss, mouthwash)",
   "Items marked \"final sale\" on the product page",
   "Products damaged after delivery due to misuse",
-  "Returns requested after 7 days of delivery",
+  "Returns requested after the return window has passed",
 ];
 
-export default function ReturnPolicyPage() {
+/** The return window comes from Settings → Checkout & Tax (GET /settings/public). */
+async function DefaultContent() {
+  const store = await getStoreInfo();
+  const days = store.returnDays;
   return (
     <>
       <PageHero
@@ -78,19 +83,19 @@ export default function ReturnPolicyPage() {
                 Hassle-Free Returns
               </span>
               <h2 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
-                7-Day Easy Returns
+                {days ? `${days}-Day Easy Returns` : "Easy Returns"}
               </h2>
               <p className="mt-3 max-w-xl text-slate-600">
-                Not what you expected? Return unopened products within 7 days of delivery for a full refund — no questions asked.
+                Not what you expected? Return unopened products{days ? ` within ${days} day${days === 1 ? "" : "s"} of delivery` : ""} for a refund or replacement.
               </p>
             </div>
-            <a
-              href={site.phoneHref}
+            <Link
+              href="/my-orders"
               className="inline-flex items-center gap-2 self-start rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-brand-dark"
             >
               <WhatsappIcon className="h-4 w-4" />
               Request Return
-            </a>
+            </Link>
           </div>
         </section>
 
@@ -170,15 +175,8 @@ export default function ReturnPolicyPage() {
               Refund Timelines
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-slate-600">
-              <li>
-                <span className="font-semibold text-slate-900">bKash / Nagad:</span> 2-3 business days
-              </li>
-              <li>
-                <span className="font-semibold text-slate-900">Credit / Debit card:</span> 5-7 business days
-              </li>
-              <li>
-                <span className="font-semibold text-slate-900">COD orders:</span> bank transfer within 5 business days
-              </li>
+              <li>Choose how you want the money back when you request the return: bKash, Nagad, Rocket, bank transfer or the original payment method.</li>
+              <li>We send it once the returned item has been received and checked; you can follow the status on the order page.</li>
             </ul>
           </div>
 
@@ -201,14 +199,31 @@ export default function ReturnPolicyPage() {
           <p className="mx-auto mt-2 max-w-md text-sm opacity-90">
             Our care team handles returns personally — tap below and we&apos;ll take care of the rest.
           </p>
-          <a
-            href={site.phoneHref}
+          <Link
+            href="/my-orders"
             className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-brand-dark hover:bg-slate-100"
           >
             Start a Return <ArrowRightIcon className="h-4 w-4" />
-          </a>
+          </Link>
         </div>
       </main>
     </>
   );
+}
+
+const SLUG = "return-refund-policy";
+
+/** A version saved and published in the dashboard (Content → Pages) replaces the built-in text. */
+export async function generateMetadata() {
+  const cms = await getCmsPage(SLUG);
+  if (!cms) return defaultMetadata;
+  return {
+    title: cms.metaTitle || `${cms.title} - OralCareBD`,
+    description: cms.metaDescription || defaultMetadata.description,
+  };
+}
+
+export default async function ReturnPolicyPage() {
+  const cms = await getCmsPage(SLUG);
+  return cms ? <CmsPageBody page={cms} /> : <DefaultContent />;
 }

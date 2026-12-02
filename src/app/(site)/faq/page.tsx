@@ -1,6 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { publicPagesApi } from "@/lib/api";
+import { useAsync, useShippingMethods, useStoreInfo } from "@/lib/hooks";
+import { formatPriceBDT } from "@/lib/format";
+import { listText, type StoreInfo } from "@/lib/store-info";
+import type { ShippingMethodsResult } from "@/lib/api";
 import Link from "next/link";
 import { PageHero } from "@/components/SiteShell";
 import {
@@ -14,99 +19,101 @@ import {
   HeadsetIcon,
   SearchIcon,
 } from "@/components/icons";
-import { site } from "@/lib/site-data";
 
-const initialGroups = [
-  {
-    title: "Orders & Payment",
-    icon: <ShieldIcon className="h-5 w-5" />,
-    accent: "emerald",
-    items: [
-      {
-        q: "What payment methods do you accept?",
-        a: "We accept bKash, Nagad, Visa, Mastercard, and Cash on Delivery (COD) across all 64 districts in Bangladesh.",
-      },
-      {
-        q: "Is Cash on Delivery available everywhere in Bangladesh?",
-        a: "Yes! COD is available for both inside Dhaka and all district/sub-district towns. You can inspect the outer parcel and pay the delivery rider in cash upon receiving.",
-      },
-      {
-        q: "How do I pay with bKash or Nagad?",
-        a: "During checkout, select bKash or Nagad. Send the total amount to our verified merchant/wallet number: 01712-345678. Then paste your Transaction ID (TrxID) in the checkout field.",
-      },
-      {
-        q: "Can I cancel or modify my order after placing it?",
-        a: "Yes. Simply message us on WhatsApp (+61 451 807 841) within 2 hours of placing the order before it is dispatched to the courier.",
-      },
-    ],
-  },
-  {
-    title: "Shipping & Delivery",
-    icon: <TruckIcon className="h-5 w-5" />,
-    accent: "blue",
-    items: [
-      {
-        q: "How long does delivery take?",
-        a: "Inside Dhaka deliveries arrive in 24 to 48 hours. Deliveries outside Dhaka take 2 to 4 business days via Steadfast or Pathao Express.",
-      },
-      {
-        q: "How do I qualify for Free Delivery?",
-        a: "Free delivery applies automatically on any order of ৳1,500 or more! For orders below ৳1,500, delivery is ৳60 inside Dhaka and ৳120 outside Dhaka.",
-      },
-      {
-        q: "How can I track my shipment?",
-        a: "As soon as your package is dispatched, you will receive an SMS and email with your tracking code. You can also track anytime on our 'Track Order' page.",
-      },
-    ],
-  },
-  {
-    title: "Products & Authenticity",
-    icon: <SparkIcon className="h-5 w-5" />,
-    accent: "emerald",
-    items: [
-      {
-        q: "Are your oral care products 100% authentic Australian imports?",
-        a: "Yes, without exception. Every tube of toothpaste, whitening kit, and mouthwash is sourced directly from licensed Australian manufacturers and distributors. We provide tamper-evident hygiene seals on every unit.",
-      },
-      {
-        q: "What shelf life is guaranteed?",
-        a: "Every product sent from our Dhaka fulfillment center is guaranteed to have at least 12 to 24 months of remaining shelf life. We never sell near-expiry goods.",
-      },
-      {
-        q: "Which product should I choose for sensitive teeth?",
-        a: "Sensodyne Rapid Relief or Sensodyne Pronamel Daily Protection are clinically proven formulas containing Potassium Nitrate and Fluoride that soothe tooth nerves within 60 seconds.",
-      },
-      {
-        q: "Is teeth whitening safe for daily use?",
-        a: "Our White Glo PAP+ and Purple Color Corrector formulations are completely peroxide-free and enamel-safe, designed for daily or weekly use without neural sensitivity.",
-      },
-    ],
-  },
-  {
-    title: "Returns & Refunds",
-    icon: <ReturnIcon className="h-5 w-5" />,
-    accent: "blue",
-    items: [
-      {
-        q: "What is your 7-Day return policy?",
-        a: "Unopened products in their original packaging can be returned within 7 days of delivery for a replacement or full refund. Due to health hygiene regulations, opened brushes or toothpastes with broken seals cannot be returned.",
-      },
-      {
-        q: "How fast are bKash refunds processed?",
-        a: "Once our courier picks up and inspects the return parcel, refunds are transferred directly back to your bKash or Nagad wallet within 24 to 48 hours.",
-      },
-      {
-        q: "What if my parcel arrives damaged?",
-        a: "Please photograph the parcel and message our WhatsApp helpline within 48 hours. We dispatch a brand new replacement immediately at zero extra charge.",
-      },
-    ],
-  },
-];
+type Group = { title: string; icon: React.ReactNode; accent: string; items: { q: string; a: string }[] };
+
+/**
+ * Built-in answers, shown until FAQs are added in the dashboard. Prices, delivery times,
+ * payment methods, return window and contact details are filled in from the API
+ * (GET /settings/public, /footer, /shipping/methods); a question whose facts are unknown is left out.
+ */
+function builtInGroups(store: StoreInfo, shipping: ShippingMethodsResult | null): Group[] {
+  const methods = shipping?.methods ?? [];
+  const free = shipping?.freeShippingThreshold ?? store.freeShippingThreshold;
+  const contact = store.whatsappHref ? "message us on WhatsApp" : store.email ? `email us at ${store.email}` : "contact us";
+  const days = store.returnDays;
+  const cod = store.paymentMethods.includes("Cash on Delivery");
+
+  const orders: Group["items"] = [];
+  if (store.paymentMethods.length) orders.push({ q: "What payment methods do you accept?", a: `We accept ${listText(store.paymentMethods)}.` });
+  if (cod)
+    orders.push({
+      q: "Can I pay cash on delivery?",
+      a: `Yes. Choose Cash on Delivery at checkout and pay the delivery rider when your parcel arrives${methods.some((m) => !m.codAvailable) ? ` (not available for ${listText(methods.filter((m) => !m.codAvailable).map((m) => m.name))})` : ""}.`,
+    });
+  orders.push({
+    q: "Can I cancel my order after placing it?",
+    a: "Yes, while it has not been shipped. Open the order under My Account → My Orders and request cancellation, or " + contact + ".",
+  });
+
+  const delivery: Group["items"] = [];
+  if (methods.length) {
+    delivery.push({
+      q: "How long does delivery take, and how much does it cost?",
+      a: methods
+        .map((m) => `${m.name}: ${formatPriceBDT(m.charge)}, ${m.estimatedDays.min === m.estimatedDays.max ? m.estimatedDays.max : `${m.estimatedDays.min}–${m.estimatedDays.max}`} day(s)`)
+        .join(". ") + ".",
+    });
+  }
+  if (free) delivery.push({ q: "How do I get free delivery?", a: `Delivery is free on orders of ${formatPriceBDT(free)} or more (after discounts).` });
+  delivery.push({
+    q: "How can I track my shipment?",
+    a: "Once your parcel is handed to the courier you can follow it on the Track Order page or under My Account → My Orders.",
+  });
+
+  const returns: Group["items"] = [];
+  if (days)
+    returns.push({
+      q: `What is your ${days}-day return policy?`,
+      a: `Unopened products in their original packaging can be returned within ${days} day${days === 1 ? "" : "s"} of delivery. Request a return from the order page under My Account → My Orders.`,
+    });
+  returns.push({
+    q: "What if my parcel arrives damaged?",
+    a: "Take photos of the parcel and open a return from the order page with the photos attached, or " + contact + ".",
+  });
+
+  return [
+    { title: "Orders & Payment", icon: <ShieldIcon className="h-5 w-5" />, accent: "emerald", items: orders },
+    { title: "Shipping & Delivery", icon: <TruckIcon className="h-5 w-5" />, accent: "blue", items: delivery },
+    {
+      title: "Products & Authenticity",
+      icon: <SparkIcon className="h-5 w-5" />,
+      accent: "emerald",
+      items: [
+        {
+          q: "Are your products authentic?",
+          a: "Yes. Every product is sourced from the manufacturer or an authorised distributor and arrives sealed.",
+        },
+      ],
+    },
+    { title: "Returns & Refunds", icon: <ReturnIcon className="h-5 w-5" />, accent: "blue", items: returns },
+  ].filter((g) => g.items.length > 0);
+}
+
+const ICONS = [<ShieldIcon key="s" className="h-5 w-5" />, <TruckIcon key="t" className="h-5 w-5" />, <SparkIcon key="p" className="h-5 w-5" />, <ReturnIcon key="r" className="h-5 w-5" />];
 
 export default function FAQPage() {
   const [search, setSearch] = useState("");
+  // FAQs managed in the dashboard (GET /faqs); the built-in list shows until any are added.
+  const live = useAsync(() => publicPagesApi.faqs(), []);
+  const store = useStoreInfo();
+  const shipping = useShippingMethods();
+  const groups = useMemo(() => {
+    if (!live.data?.length) return builtInGroups(store, shipping);
+    const byCat = new Map<string, { q: string; a: string }[]>();
+    for (const f of live.data) {
+      const cat = f.category?.trim() || "General";
+      byCat.set(cat, [...(byCat.get(cat) ?? []), { q: f.question, a: f.answer }]);
+    }
+    return Array.from(byCat, ([title, items], i) => ({
+      title,
+      icon: ICONS[i % ICONS.length],
+      accent: i % 2 ? "blue" : "emerald",
+      items,
+    }));
+  }, [live.data, store, shipping]);
 
-  const filteredGroups = initialGroups
+  const filteredGroups = groups
     .map((g) => ({
       ...g,
       items: g.items.filter(
@@ -122,7 +129,7 @@ export default function FAQPage() {
     <>
       <PageHero
         title="Frequently Asked Questions"
-        subtitle="Quick answers about authentic Australian oral care, delivery zones, bKash payments, and 7-day returns."
+        subtitle="Quick answers about orders, payment, delivery and returns."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "FAQ" }]}
       />
 
@@ -208,8 +215,9 @@ export default function FAQPage() {
                 Our care staff and dental advisors are ready to answer any questions about our Australian oral care range.
               </p>
               <div className="mt-5 space-y-2">
+                {store.whatsappHref && (
                 <a
-                  href={site.phoneHref}
+                  href={store.whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-brand-dark hover:bg-slate-100 shadow-md"
@@ -217,13 +225,16 @@ export default function FAQPage() {
                   <WhatsappIcon className="h-4 w-4" />
                   Ask on WhatsApp
                 </a>
+                )}
+                {store.email && (
                 <a
-                  href={`mailto:${site.email}`}
+                  href={`mailto:${store.email}`}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/30 hover:bg-white/20"
                 >
                   <MailIcon className="h-4 w-4" />
                   Email Support
                 </a>
+                )}
               </div>
             </div>
 

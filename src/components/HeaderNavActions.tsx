@@ -45,8 +45,8 @@ export function HeaderNavActions() {
 
   return (
     <div className="flex items-center gap-1 sm:gap-2">
-      {/* Admin shortcut — only for accounts with the admin role */}
-      {isAdmin && (
+      {/* Dashboard shortcut — any signed-in account with dashboard access (admin, manager, custom staff roles) */}
+      {status === "authenticated" && isStaff && (
         <Link
           href="/admin-dashboard"
           aria-label="Admin dashboard"
@@ -54,7 +54,7 @@ export function HeaderNavActions() {
           className="flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-brand-dark sm:px-3.5"
         >
           <ShieldIcon className="h-4 w-4" />
-          <span className="hidden sm:inline">Admin</span>
+          <span className="hidden sm:inline">{isAdmin ? "Admin" : "Dashboard"}</span>
         </Link>
       )}
 

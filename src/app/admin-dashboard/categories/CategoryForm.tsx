@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { categoriesApi, type Category } from "@/lib/api";
 import { FormCard, Field, Textarea, Select, FormRow, FormActions, Toggle, str, opt, bool } from "../AdminForm";
 import { Loader, useAdminAction } from "../AdminShell";
+import { ImageUploadField } from "../ImageUploadField";
 import { useCatalogOptions } from "../useCatalogOptions";
 
 function parentId(c?: Category): string {
@@ -54,7 +55,7 @@ export function CategoryForm({ category, mode }: { category?: Category; mode: "c
           <Field label="Slug" name="slug" defaultValue={category?.slug} placeholder="auto-generated if empty" />
         </FormRow>
         <Textarea label="Description" name="description" rows={4} defaultValue={category?.description} />
-        <Field label="Image URL" name="image" type="url" defaultValue={category?.image} hint="Shown on the category strip; a bundled icon is used if empty." />
+        <ImageUploadField kind="product" label="Image" name="image" defaultValue={category?.image} hint="Shown on the category strip; a bundled icon is used if empty." />
       </FormCard>
       <FormCard title="Organisation">
         <Select label="Parent category" name="parentCategory" options={parents} defaultValue={parentId(category)} />

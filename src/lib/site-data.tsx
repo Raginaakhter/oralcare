@@ -12,19 +12,3 @@ export const categories = [
   { img: "/images/cat-floss.png", bg: "bg-emerald-100", border: "border-emerald-200", ring: "ring-emerald-400" },
   { img: "/images/cat-kids.png", bg: "bg-indigo-100", border: "border-indigo-200", ring: "ring-indigo-400" },
 ];
-
-/**
- * Store details used on static policy pages, and as a fallback when the CMS
- * footer settings (Admin → Footer) leave a field empty.
- */
-export const site = {
-  name: "Oralcarebd",
-  tagline: "Quality Care for Every Smile",
-  phone: "+61 451 807 841",
-  phoneHref: "https://wa.me/61451807841",
-  email: "smile@oralcarebd.com",
-  address: "Sydney, NSW 2000, Australia",
-  copyright: "© 2026 All Rights Reserved By Oral Care BD",
-  description:
-    "Oral Care BD brings the best of Australian oral care products to your doorstep with quality and convenience.",
-};

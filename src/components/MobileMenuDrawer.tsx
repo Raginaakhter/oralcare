@@ -229,25 +229,31 @@ export function MobileMenuDrawer({ categories, contact }: { categories: MenuCate
         </div>
 
         {/* Footer Contact bar */}
-        <div className="border-t border-slate-100 bg-slate-50 p-4">
-          <div className="text-[11px] font-semibold text-slate-500 mb-2">Need Help?</div>
-          <div className="flex items-center justify-between gap-2">
-            <a
-              href={contact.whatsappHref}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-            >
-              <WhatsappIcon className="h-3.5 w-3.5" />
-              WhatsApp
-            </a>
-            <a
-              href={contact.telHref}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-brand-dark"
-            >
-              <PhoneIcon className="h-3.5 w-3.5" />
-              Call Now
-            </a>
+        {(contact.whatsappHref || contact.telHref) && (
+          <div className="border-t border-slate-100 bg-slate-50 p-4">
+            <div className="text-[11px] font-semibold text-slate-500 mb-2">Need Help?</div>
+            <div className="flex items-center justify-between gap-2">
+              {contact.whatsappHref && (
+                <a
+                  href={contact.whatsappHref}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  <WhatsappIcon className="h-3.5 w-3.5" />
+                  WhatsApp
+                </a>
+              )}
+              {contact.telHref && (
+                <a
+                  href={contact.telHref}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-brand-dark"
+                >
+                  <PhoneIcon className="h-3.5 w-3.5" />
+                  Call Now
+                </a>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </aside>
     </>
   );

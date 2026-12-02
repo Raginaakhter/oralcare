@@ -195,8 +195,17 @@ export function AdminUserMenu() {
       </button>
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
+          <Link href="/admin-dashboard/profile" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            My profile
+          </Link>
+          <Link href="/admin-dashboard/settings" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            Store settings
+          </Link>
+          <Link href="/admin-dashboard/activity-log" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            Activity log
+          </Link>
           <Link href="/my-account" className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-            My account
+            My account (store)
           </Link>
           <button
             onClick={async () => {

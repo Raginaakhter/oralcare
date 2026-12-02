@@ -217,6 +217,71 @@ export async function api<T>(path: string, opts?: RequestOptions): Promise<T> {
   return env.data;
 }
 
+/**
+ * Download a file endpoint (PDF, CSV, XLSX) with the bearer token and save it in the browser.
+ * The file name comes from Content-Disposition when the server sends one.
+ */
+export async function downloadFile(
+  path: string,
+  query?: Record<string, QueryValue>,
+  fallbackName = "download",
+  retried = false
+): Promise<void> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}${path}${buildQuery(query)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: "include",
+  });
+  if (res.status === 401 && token && !retried) {
+    const fresh = await refreshAccessToken();
+    if (fresh) return downloadFile(path, query, fallbackName, true);
+  }
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      message = ((await res.json()) as { message?: string }).message ?? message;
+    } catch {
+      // not JSON
+    }
+    throw new ApiError(message, res.status);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get("Content-Disposition") ?? "";
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = decodeURIComponent(name);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Open a file endpoint (e.g. an invoice PDF) in a new tab, sending the bearer token. */
+export async function openFile(path: string, query?: Record<string, QueryValue>): Promise<void> {
+  const win = typeof window !== "undefined" ? window.open("", "_blank") : null;
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}${path}${buildQuery(query)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: "include",
+  });
+  if (!res.ok) {
+    win?.close();
+    let message = `Request failed (${res.status})`;
+    try {
+      message = ((await res.json()) as { message?: string }).message ?? message;
+    } catch {
+      // not JSON
+    }
+    throw new ApiError(message, res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  if (win) win.location.href = url;
+  else window.open(url, "_blank");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 /** Fetch an HTML (or other text) resource with the bearer token, e.g. invoice?format=html. */
 export async function requestText(path: string, query?: Record<string, QueryValue>): Promise<string> {
   const token = getAccessToken();

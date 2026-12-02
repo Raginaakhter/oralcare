@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
+import { useStoreInfo } from "@/lib/hooks";
 import { formatPriceBDT } from "@/lib/format";
 import { ProductCard } from "@/components/ProductCard";
 import { SmartImage } from "@/components/SmartImage";
@@ -40,6 +41,8 @@ export function ProductDetailView({
   freeShippingThreshold?: number | null;
 }) {
   const { addToCart, buyNow, toggleWishlist, isInWishlist } = useStore();
+  // Return window from Settings → Checkout & Tax (GET /settings/public).
+  const store = useStoreInfo();
   const inWishlist = isInWishlist(product.slug);
   const images = useMemo(() => productImages(product), [product]);
   const isVariable = product.productType === "variable" && product.variations.length > 0;
@@ -262,7 +265,11 @@ export function ProductDetailView({
               title={freeShippingThreshold ? `Free Ship ${formatPriceBDT(freeShippingThreshold)}+` : "Nationwide Delivery"}
               sub="All 64 districts"
             />
-            <Trust icon={<ReturnIcon className="h-4 w-4" />} title="7-Day Returns" sub="Hassle free" />
+            {store.returnDays ? (
+              <Trust icon={<ReturnIcon className="h-4 w-4" />} title={`${store.returnDays}-Day Returns`} sub="Hassle free" />
+            ) : (
+              <Trust icon={<ReturnIcon className="h-4 w-4" />} title="Easy Returns" sub="From your order page" />
+            )}
           </div>
         </div>
       </section>

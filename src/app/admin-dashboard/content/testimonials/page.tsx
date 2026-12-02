@@ -9,7 +9,7 @@ export default function TestimonialsAdminPage() {
       title="Testimonials"
       noun="Testimonial"
       description="Expert quotes and customer stories."
-      storefrontNote="The first active expert testimonial appears in the homepage “Expert Voice” card (GET /testimonials?type=expert)."
+      storefrontNote="The homepage no longer shows an expert / doctor card, so testimonials saved here are not displayed on the storefront."
       api={adminTestimonialsApi as never}
       fields={[
         {

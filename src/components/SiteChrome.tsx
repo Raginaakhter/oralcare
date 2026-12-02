@@ -15,30 +15,24 @@ import {
   TiktokIcon,
   WhatsappIcon,
 } from "@/components/icons";
-import { categories as fallbackCategories, site } from "@/lib/site-data";
-import { getCategories, getPublicFooter, getShippingMethods } from "@/lib/api/server";
+import { categories as fallbackCategories } from "@/lib/site-data";
+import { getCategories, getPublicFooter, getPublicSettings, getShippingMethods, getStoreInfo } from "@/lib/api/server";
+import type { StoreInfo } from "@/lib/store-info";
 import { AnnouncementBar, Header, FloatingWhatsapp, type SiteContact } from "@/components/SiteShell";
 import type { MenuCategory } from "@/components/MobileMenuDrawer";
-import type { FooterSettings } from "@/lib/api/types";
 import { SmartImage } from "@/components/SmartImage";
 import { CategoryMenu } from "@/components/CategoryMenu";
 import type { SocialPlatform } from "@/lib/api/types";
 
-/** Phone + WhatsApp from the CMS footer settings; bundled store details only fill gaps. */
-function contactFrom(settings: FooterSettings | null | undefined): SiteContact {
-  const phone = settings?.contactPhone || site.phone;
-  const wa = (settings?.whatsappNumber || settings?.contactPhone || "").replace(/D/g, "");
-  return {
-    phone,
-    whatsappHref: wa ? `https://wa.me/${wa}` : site.phoneHref,
-    telHref: `tel:${phone.replace(/[^0-9+]/g, "")}`,
-  };
+/** Phone + WhatsApp from Settings → General / Integrations, then the Footer CMS. */
+function contactFrom(info: StoreInfo): SiteContact {
+  return { phone: info.phone, whatsappHref: info.whatsappHref, telHref: info.telHref };
 }
 
-/** Top bar + header, fed by GET /footer, /categories and /shipping/methods. */
+/** Top bar + header, fed by GET /settings/public, /footer, /categories and /shipping/methods. */
 export async function SiteTop() {
-  const [footer, categories, shipping] = await Promise.all([getPublicFooter(), getCategories(), getShippingMethods()]);
-  const contact = contactFrom(footer?.settings);
+  const [info, categories, shipping] = await Promise.all([getStoreInfo(), getCategories(), getShippingMethods()]);
+  const contact = contactFrom(info);
   const menuCategories: MenuCategory[] = categories.map((c, i) => {
     const art = fallbackCategories[i % fallbackCategories.length];
     return { label: c.name, href: `/shop?category=${c.slug}`, img: c.image || art.img, bg: art.bg, ring: art.ring };
@@ -49,6 +43,7 @@ export async function SiteTop() {
         contact={contact}
         freeShippingThreshold={shipping?.freeShippingThreshold ?? null}
         codAvailable={shipping ? shipping.methods.some((m) => m.codAvailable) : true}
+        returnDays={info.returnDays}
       />
       <Header menuCategories={menuCategories} contact={contact} />
     </>
@@ -56,8 +51,7 @@ export async function SiteTop() {
 }
 
 export async function SiteWhatsapp() {
-  const footer = await getPublicFooter();
-  return <FloatingWhatsapp contact={contactFrom(footer?.settings)} />;
+  return <FloatingWhatsapp contact={contactFrom(await getStoreInfo())} />;
 }
 
 export function MainNav() {
@@ -166,21 +160,17 @@ const SOCIAL_ICONS: Partial<Record<SocialPlatform, React.ReactNode>> = {
   whatsapp: <WhatsappIcon />,
 };
 
-/** Footer content comes from the CMS (GET /footer); bundled defaults fill any gaps. */
+/** Footer content comes from the CMS (GET /footer) and Settings (GET /settings/public); empty values are hidden. */
 export async function Footer() {
-  const cms = await getPublicFooter();
+  const [cms, info, publicSettings] = await Promise.all([getPublicFooter(), getStoreInfo(), getPublicSettings()]);
   const settings = cms?.settings ?? null;
 
-  const description = settings?.description || site.description;
-  const phone = settings?.contactPhone || site.phone;
-  const phoneHref = settings?.whatsappNumber
-    ? `https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`
-    : settings?.contactPhone
-    ? `tel:${settings.contactPhone.replace(/\s/g, "")}`
-    : site.phoneHref;
-  const email = settings?.contactEmail || site.email;
-  const address = settings?.businessAddress || site.address;
-  const copyright = settings?.copyrightText || site.copyright;
+  const description = settings?.description || publicSettings?.seo?.metaDescription || "";
+  const phone = info.phone;
+  const phoneHref = info.whatsappHref || info.telHref;
+  const email = info.email;
+  const address = info.address;
+  const copyright = settings?.copyrightText || (info.name ? `© ${new Date().getFullYear()} ${info.name}. All rights reserved.` : "");
 
   // Link columns and social links come only from the CMS (Admin → Footer).
   const columns = (cms?.sections ?? [])
@@ -222,7 +212,7 @@ export async function Footer() {
             loading="eager"
             className="h-12 w-auto"
           />
-          <p className="mt-4 max-w-xs text-sm text-slate-600">{description}</p>
+          {description && <p className="mt-4 max-w-xs text-sm text-slate-600">{description}</p>}
           <div className="mt-5 flex gap-3">
             {socials.map((s) => (
               <SocialLink
@@ -264,26 +254,32 @@ export async function Footer() {
         <div>
           <h4 className="mb-3 text-sm font-bold text-slate-900">Contact Us</h4>
           <ul className="space-y-2 text-sm text-slate-600">
-            <li>
-              <a href={phoneHref} className="inline-flex items-center gap-2 hover:text-brand-dark">
-                <PhoneIcon className="h-4 w-4 text-brand" /> {phone}
-              </a>
-            </li>
-            <li>
-              <a href={`mailto:${email}`} className="inline-flex items-center gap-2 hover:text-brand-dark">
-                <MailIcon className="h-4 w-4 text-brand" /> {email}
-              </a>
-            </li>
-            <li className="inline-flex items-center gap-2">
-              <PinIcon className="h-4 w-4 text-brand" />
-              {settings?.googleMapsUrl ? (
-                <a href={settings.googleMapsUrl} target="_blank" rel="noreferrer" className="hover:text-brand-dark">
-                  {address}
+            {phone && (
+              <li>
+                <a href={phoneHref} className="inline-flex items-center gap-2 hover:text-brand-dark">
+                  <PhoneIcon className="h-4 w-4 text-brand" /> {phone}
                 </a>
-              ) : (
-                address
-              )}
-            </li>
+              </li>
+            )}
+            {email && (
+              <li>
+                <a href={`mailto:${email}`} className="inline-flex items-center gap-2 hover:text-brand-dark">
+                  <MailIcon className="h-4 w-4 text-brand" /> {email}
+                </a>
+              </li>
+            )}
+            {address && (
+              <li className="inline-flex items-center gap-2">
+                <PinIcon className="h-4 w-4 text-brand" />
+                {settings?.googleMapsUrl ? (
+                  <a href={settings.googleMapsUrl} target="_blank" rel="noreferrer" className="hover:text-brand-dark">
+                    {address}
+                  </a>
+                ) : (
+                  address
+                )}
+              </li>
+            )}
           </ul>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {paymentLogos.length
@@ -297,7 +293,7 @@ export async function Footer() {
                     className="h-6 w-auto rounded bg-white object-contain"
                   />
                 ))
-              : ["COD", "bKash", "Nagad", "Card"].map((p) => (
+              : info.paymentMethods.map((p) => (
                   <span key={p} className="rounded bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
                     {p}
                   </span>

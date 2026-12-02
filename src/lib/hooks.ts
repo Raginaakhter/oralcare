@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { errorMessage, shippingApi, type ShippingMethodsResult } from "@/lib/api";
+import { errorMessage, footerApi, publicSettingsApi, shippingApi, type ShippingMethodsResult } from "@/lib/api";
+import { EMPTY_STORE_INFO, buildStoreInfo, type StoreInfo } from "@/lib/store-info";
 
 /**
  * When false, every useAsync below it waits instead of fetching. Lets a gate (e.g. the
@@ -76,6 +77,27 @@ export function useShippingMethods(): ShippingMethodsResult | null {
     }
     let alive = true;
     void shippingCache.then((v) => alive && setValue(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return value;
+}
+
+let storeInfoCache: Promise<StoreInfo> | null = null;
+
+/** Store contact details, socials, return window and payment methods (Settings + Footer), fetched once per page load. */
+export function useStoreInfo(): StoreInfo {
+  const [value, setValue] = useState<StoreInfo>(EMPTY_STORE_INFO);
+  useEffect(() => {
+    if (!storeInfoCache) {
+      storeInfoCache = Promise.all([publicSettingsApi.get().catch(() => null), footerApi.public().catch(() => null)]).then(([s, f]) => {
+        if (!s && !f) storeInfoCache = null; // let a later mount retry
+        return buildStoreInfo(s, f);
+      });
+    }
+    let alive = true;
+    void storeInfoCache.then((v) => alive && setValue(v));
     return () => {
       alive = false;
     };

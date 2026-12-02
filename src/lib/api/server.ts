@@ -17,6 +17,8 @@ import {
   reviewsApi,
   shippingApi,
 } from "./endpoints";
+import { publicPagesApi, publicSettingsApi, type CmsPage, type PublicSettings } from "./ops";
+import { buildStoreInfo, type StoreInfo } from "../store-info";
 import type {
   ActiveDeal,
   Banner,
@@ -37,6 +39,40 @@ import type {
   Testimonial,
   TestimonialType,
 } from "./types";
+
+/** GET /settings/public (store info, SEO, return window, payment methods). Null if unreachable. */
+export async function getPublicSettings(): Promise<PublicSettings | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("settings");
+  try {
+    return await publicSettingsApi.get();
+  } catch {
+    return null;
+  }
+}
+
+/** Store contact details, socials, return window and payment methods from Settings + Footer. */
+export async function getStoreInfo(): Promise<StoreInfo> {
+  const [settings, footer] = await Promise.all([getPublicSettings(), getPublicFooter()]);
+  return buildStoreInfo(settings, footer);
+}
+
+/**
+ * A page edited in the dashboard (GET /pages/:slug). Null until it has been saved
+ * and published there, so the storefront keeps its built-in text.
+ */
+export async function getCmsPage(slug: string): Promise<CmsPage | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("pages", `page:${slug}`);
+  try {
+    const page = await publicPagesApi.page(slug);
+    return page?.isPublished && page.body?.trim() ? page : null;
+  } catch {
+    return null;
+  }
+}
 
 function emptyPage<T>(): Paginated<T> {
   return { items: [], total: 0, page: 1, pageSize: 0, totalPages: 1 };

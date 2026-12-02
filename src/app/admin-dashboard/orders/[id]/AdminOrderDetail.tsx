@@ -6,6 +6,7 @@ import {
   adminOrdersApi,
   adminRefundsApi,
   COURIER_PROVIDERS,
+  isDeletableOrder,
   ORDER_STATUS_TRANSITIONS,
   REFUND_METHODS,
   SHIPMENT_STATUSES,
@@ -29,7 +30,9 @@ import {
   REFUND_STATUS_TONE,
   RETURN_STATUS_TONE,
 } from "@/components/orders";
+import { useRouter } from "next/navigation";
 import { AdminHeader } from "../../AdminHeader";
+import { DeleteButton } from "../../DeleteButton";
 import { Loader, Modal, btn, inputCls, useAdminAction } from "../../AdminShell";
 
 type Dialog = "status" | "cancel" | "billing" | "shipping" | "courier" | "tracking" | "event" | "refund" | null;
@@ -37,6 +40,7 @@ type Dialog = "status" | "cancel" | "billing" | "shipping" | "courier" | "tracki
 export function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const run = useAdminAction();
+  const router = useRouter();
   const { can } = useAuth();
   const isNumber = /^[A-Z]{2,}-\d/i.test(id);
   const detail = useAsync(() => (isNumber ? adminOrdersApi.getByNumber(id) : adminOrdersApi.get(id)), [id]);
@@ -98,6 +102,19 @@ export function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }
               <button onClick={() => setDialog("refund")} className={btn.secondary}>
                 Create refund
               </button>
+            )}
+            {can("orders:delete") && isDeletableOrder(o) && (
+              <DeleteButton
+                variant="full"
+                label="Delete order"
+                itemLabel={`order ${o.orderNumber}`}
+                body={`Order ${o.orderNumber} and its history will be removed for good. This cannot be undone.`}
+                onConfirm={async () => {
+                  const r = await run(() => adminOrdersApi.remove(o._id), `Order ${o.orderNumber} deleted`);
+                  if (r !== undefined) router.push("/admin-dashboard/orders");
+                  return r !== undefined;
+                }}
+              />
             )}
           </div>
         }

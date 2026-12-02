@@ -1,6 +1,6 @@
 import Link from "next/link";
 import HeroCarousel, { type HeroSlide } from "./HeroCarousel";
-import { ArrowRightIcon, InstagramIcon, MailIcon, SparkIcon, StarIcon, QuoteIcon } from "@/components/icons";
+import { ArrowRightIcon, InstagramIcon, MailIcon, SparkIcon, StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/ProductCard";
 import { SmartImage } from "@/components/SmartImage";
 import { Stars } from "@/components/Stars";
@@ -20,7 +20,6 @@ import {
   getProducts,
   getPublicFooter,
   getReviewSummary,
-  getTestimonials,
 } from "@/lib/api/server";
 import type {
   ActiveDeal,
@@ -33,11 +32,10 @@ import type {
   PublicLook,
   RatingSummary,
   Review,
-  Testimonial,
 } from "@/lib/api/types";
 
 export default async function Home() {
-  const [banners, promos, categories, brands, featured, newest, deals, looks, blog, testimonials, reviews, summary, instagram, footer] =
+  const [banners, promos, categories, brands, featured, newest, deals, looks, blog, reviews, summary, instagram, footer] =
     await Promise.all([
       getActiveBanners("hero"),
       getActiveBanners("promo"),
@@ -48,7 +46,6 @@ export default async function Home() {
       getActiveDeals(),
       getLooks(),
       getBlogPosts({ limit: 3 }),
-      getTestimonials("expert"),
       getFeaturedReviews(),
       getReviewSummary(),
       getInstagramPosts(),
@@ -71,9 +68,7 @@ export default async function Home() {
         {looks.length > 0 && <ShopTheLook looks={looks} />}
         {brands.length > 0 && <BrandStrip brands={brands} />}
         {blog.items.length > 0 && <HealthTips posts={blog.items} />}
-        {(testimonials.length > 0 || reviews.length > 0) && (
-          <TestimonialAndReviews expert={testimonials[0]} reviews={reviews} summary={summary} />
-        )}
+        {(reviews.length > 0 || (summary?.totalReviews ?? 0) > 0) && <CustomerReviews reviews={reviews} summary={summary} />}
         {instagram.length > 0 && <InstagramGrid posts={instagram} profileUrl={instagramHandle} />}
         {footer?.settings?.newsletterEnabled !== false && <Newsletter settings={footer?.settings ?? null} />}
       </main>
@@ -523,63 +518,14 @@ function HealthTips({ posts }: { posts: BlogPostSummary[] }) {
   );
 }
 
-/* ---------- Expert testimonial + customer reviews ---------- */
+/* ---------- Customer reviews (GET /reviews/featured + /reviews/summary) ---------- */
 
-function TestimonialAndReviews({
-  expert,
-  reviews,
-  summary,
-}: {
-  expert?: Testimonial;
-  reviews: Review[];
-  summary: RatingSummary | null;
-}) {
+function CustomerReviews({ reviews, summary }: { reviews: Review[]; summary: RatingSummary | null }) {
   const latest = reviews[0];
   const total = summary?.totalReviews ?? 0;
   return (
     <section className="mt-14 sm:mt-20">
-      <div className={`grid gap-6 ${expert && (latest || total) ? "lg:grid-cols-[1.2fr_1fr]" : ""}`}>
-        {expert && (
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-5 sm:p-10 text-white ring-1 ring-slate-800">
-            <div className="pointer-events-none absolute -top-10 -right-10 h-72 w-72 animate-blob rounded-full bg-brand/30 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-10 -left-10 h-72 w-72 animate-blob rounded-full bg-brand-blue/30 blur-3xl" />
-            <QuoteIcon className="pointer-events-none absolute right-10 top-8 h-40 w-40 text-white/5" />
-
-            <div className={`relative grid gap-6 sm:gap-8 items-center ${expert.image ? "sm:grid-cols-[auto_1fr]" : ""}`}>
-              {expert.image && (
-                <div className="relative h-32 w-28 sm:h-48 sm:w-40 shrink-0 mx-auto sm:mx-0 overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand via-brand to-brand-blue p-[3px] shadow-2xl">
-                  <div className="relative h-full w-full overflow-hidden rounded-[20px] bg-white">
-                    <SmartImage src={expert.image} alt={expert.name} fill sizes="160px" className="object-cover object-top" />
-                  </div>
-                  {expert.isVerified && (
-                    <span className="absolute -right-1 -bottom-1 sm:-right-2 sm:-bottom-2 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase text-slate-900 shadow-lg">
-                      Verified
-                    </span>
-                  )}
-                </div>
-              )}
-
-              <div className="text-center sm:text-left">
-                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] backdrop-blur">
-                  Expert Voice
-                </span>
-                <blockquote className="mt-3 sm:mt-4 text-lg sm:text-2xl lg:text-3xl font-black leading-snug">&ldquo;{expert.quote}&rdquo;</blockquote>
-                <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-4">
-                  <div>
-                    <div className="text-base sm:text-lg font-bold">{expert.name}</div>
-                    {expert.role && <div className="text-xs text-slate-300">{expert.role}</div>}
-                  </div>
-                  <div className="flex -space-x-1 text-amber-400" aria-label={`${expert.rating} out of 5`}>
-                    {Array.from({ length: expert.rating }).map((_, i) => (
-                      <StarIcon key={i} className="h-4 w-4 sm:h-5 sm:w-5" />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
+      <div className="mx-auto max-w-2xl">
         {(latest || total > 0) && (
           <div className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] bg-gradient-to-br from-brand-soft via-white to-brand-soft p-5 sm:p-10 ring-1 ring-brand/15">
             <div className="relative">

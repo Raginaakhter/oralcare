@@ -15,14 +15,13 @@ interface Row {
 const MAX_IMAGES = 20;
 
 /**
- * Product gallery editor: upload from the device (several at once) or paste a URL.
+ * Product gallery editor: upload from the device (several at once).
  * Serialises to a hidden "images" field as "url | alt" lines, which ProductForm parses.
  */
 export function ProductImagesField({ defaultValue }: { defaultValue?: Array<{ url: string; alt?: string }> }) {
   const run = useAdminAction();
   const [rows, setRows] = useState<Row[]>((defaultValue ?? []).map((i) => ({ url: i.url, alt: i.alt ?? "" })));
   const [busy, setBusy] = useState(false);
-  const [urlDraft, setUrlDraft] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const upload = async (list: FileList | null) => {
@@ -36,13 +35,6 @@ export function ProductImagesField({ defaultValue }: { defaultValue?: Array<{ ur
     setBusy(false);
     if (results) setRows((rs) => [...rs, ...results.map((r) => ({ url: r.url, alt: "", uploadId: r.id }))]);
     if (fileRef.current) fileRef.current.value = "";
-  };
-
-  const addUrl = () => {
-    const url = urlDraft.trim();
-    if (!url || rows.length >= MAX_IMAGES) return;
-    setRows((rs) => [...rs, { url, alt: "" }]);
-    setUrlDraft("");
   };
 
   const remove = async (i: number) => {
@@ -113,24 +105,6 @@ export function ProductImagesField({ defaultValue }: { defaultValue?: Array<{ ur
           ))}
         </ul>
       )}
-
-      <div className="flex gap-2">
-        <input
-          value={urlDraft}
-          onChange={(e) => setUrlDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addUrl();
-            }
-          }}
-          placeholder="…or paste an image URL"
-          className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-brand focus:bg-white"
-        />
-        <button type="button" onClick={addUrl} className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-brand">
-          Add URL
-        </button>
-      </div>
     </div>
   );
 }

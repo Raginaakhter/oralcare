@@ -9,6 +9,7 @@ import { AdminHeader, StatusPill, PlusIcon, EditIcon } from "../AdminHeader";
 import { DeleteButton } from "../DeleteButton";
 import { Field, Textarea, Toggle, str, opt, bool } from "../AdminForm";
 import { EmptyRow, Loader, Modal, btn, useAdminAction } from "../AdminShell";
+import { ImageUploadField } from "../ImageUploadField";
 
 export default function BrandsPage() {
   const run = useAdminAction();
@@ -126,7 +127,7 @@ export default function BrandsPage() {
           <form onSubmit={save} className="space-y-4">
             <Field label="Name" name="name" required defaultValue={current?.name} />
             <Field label="Slug" name="slug" defaultValue={current?.slug} placeholder="auto-generated if empty" />
-            <Field label="Logo URL" name="logo" type="url" defaultValue={current?.logo} />
+            <ImageUploadField kind="product" label="Logo" name="logo" defaultValue={current?.logo} />
             <Textarea label="Description" name="description" rows={3} defaultValue={current?.description} />
             <Toggle label="Active" name="isActive" defaultChecked={current?.isActive ?? true} />
             <div className="flex justify-end gap-2">

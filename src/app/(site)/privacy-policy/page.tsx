@@ -1,8 +1,9 @@
 import { PageHero } from "@/components/SiteShell";
 import { ShieldIcon, MailIcon, ArrowRightIcon } from "@/components/icons";
-import { site } from "@/lib/site-data";
+import { getCmsPage, getStoreInfo } from "@/lib/api/server";
+import { CmsPageBody } from "@/components/CmsPageBody";
 
-export const metadata = {
+const defaultMetadata = {
   title: "Privacy Policy - OralCareBD",
   description: "How OralCareBD collects, uses and protects your personal data.",
 };
@@ -29,7 +30,7 @@ const sections = [
     title: "Who We Share It With",
     body: [
       "Trusted courier partners, so your order can be delivered.",
-      "Payment processors (bKash, Nagad, Stripe) for secure transactions. They see what they need to charge your card, nothing more.",
+      "Payment providers, only when you pay online. They see what they need to take the payment, nothing more.",
       "We never sell your data to advertisers or third parties.",
     ],
   },
@@ -56,7 +57,8 @@ const sections = [
   },
 ];
 
-export default function PrivacyPolicyPage() {
+async function DefaultContent() {
+  const store = await getStoreInfo();
   return (
     <>
       <PageHero
@@ -106,6 +108,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         {/* Contact */}
+        {store.email && (
         <div className="mt-10 rounded-3xl bg-gradient-to-br from-brand-soft via-white to-brand-soft p-8 ring-1 ring-brand/15">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -115,16 +118,34 @@ export default function PrivacyPolicyPage() {
               </p>
             </div>
             <a
-              href={`mailto:${site.email}`}
+              href={`mailto:${store.email}`}
               className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-brand-dark"
             >
               <MailIcon className="h-4 w-4" />
-              {site.email}
+              {store.email}
               <ArrowRightIcon className="h-4 w-4" />
             </a>
           </div>
         </div>
+        )}
       </main>
     </>
   );
+}
+
+const SLUG = "privacy-policy";
+
+/** A version saved and published in the dashboard (Content → Pages) replaces the built-in text. */
+export async function generateMetadata() {
+  const cms = await getCmsPage(SLUG);
+  if (!cms) return defaultMetadata;
+  return {
+    title: cms.metaTitle || `${cms.title} - OralCareBD`,
+    description: cms.metaDescription || defaultMetadata.description,
+  };
+}
+
+export default async function PrivacyPolicyPage() {
+  const cms = await getCmsPage(SLUG);
+  return cms ? <CmsPageBody page={cms} /> : <DefaultContent />;
 }
