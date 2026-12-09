@@ -23,8 +23,7 @@ const SECTIONS: { key: Editable | "payments"; label: string; desc: string }[] = 
 const CUSTOMER_EVENTS: { key: string; label: string }[] = [
   { key: "order_placed", label: "Order placed" },
   { key: "order_confirmed", label: "Order confirmed" },
-  { key: "order_shipped", label: "Order shipped" },
-  { key: "order_out_for_delivery", label: "Out for delivery" },
+  { key: "order_shipped", label: "Order handed to courier" },
   { key: "order_delivered", label: "Order delivered" },
   { key: "order_cancelled", label: "Order cancelled" },
   { key: "order_refunded", label: "Refund issued" },

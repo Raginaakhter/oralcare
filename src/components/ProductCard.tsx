@@ -92,7 +92,7 @@ export function ProductCard({ product }: { product: Product }) {
           </button>
         </div>
 
-        <Link href={href} className="relative block overflow-hidden rounded-xl bg-gradient-to-br from-brand-soft via-white to-brand-blue-soft">
+        <Link href={href} className="relative block overflow-hidden rounded-xl bg-white ring-1 ring-slate-100">
           <div className="relative aspect-square">
             <SmartImage
               src={img}
@@ -171,7 +171,7 @@ export function ProductCard({ product }: { product: Product }) {
             </button>
 
             <div className="grid gap-6 sm:grid-cols-2">
-              <div className="relative aspect-square overflow-hidden rounded-2xl bg-brand-soft">
+              <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-slate-100">
                 <SmartImage src={img} alt={name} fill sizes="300px" className="object-contain p-6" />
               </div>
               <div className="flex flex-col justify-between">

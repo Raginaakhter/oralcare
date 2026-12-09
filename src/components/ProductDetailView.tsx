@@ -78,7 +78,7 @@ export function ProductDetailView({
         <div className="relative">
           <div className="pointer-events-none absolute -top-10 -right-10 h-56 w-56 animate-blob rounded-full bg-slate-200/60 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-10 -left-10 h-56 w-56 animate-blob rounded-full bg-slate-200/60 blur-3xl" />
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-brand-soft via-white to-brand-soft ring-1 ring-brand/15">
+          <div className="relative aspect-square overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200 shadow-sm">
             <SmartImage
               src={selectedImg}
               alt={product.productName}
@@ -104,7 +104,7 @@ export function ProductDetailView({
                   key={img}
                   type="button"
                   onClick={() => setSelectedImg(img)}
-                  className={`relative aspect-square overflow-hidden rounded-xl bg-slate-50 ring-2 transition ${
+                  className={`relative aspect-square overflow-hidden rounded-xl bg-white ring-2 transition ${
                     selectedImg === img ? "ring-brand" : "ring-slate-100 hover:ring-slate-200"
                   }`}
                 >

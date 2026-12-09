@@ -23,13 +23,13 @@ const IMAGE_SIZES: Record<
   { desktop: { w: number; h: number }; mobile: { w: number; h: number }; background: { w: number; h: number }; hints: Record<"desktop" | "mobile" | "background", string> }
 > = {
   hero: {
-    desktop: { w: 1920, h: 600 },
+    desktop: { w: 1920, h: 680 },
     mobile: { w: 800, h: 800 },
-    background: { w: 1920, h: 600 },
+    background: { w: 1920, h: 680 },
     hints: {
-      desktop: "Wide landscape (16 : 5). The banner takes the image's own shape and always shows the whole image — 1920 × 600 gives a short banner; a 16 : 9 image (1920 × 1080) makes it much taller. Keep the left side calm: the text sits there. JPG/WebP under 500 KB.",
-      mobile: "Optional. Shown on phones instead of the desktop image; the text appears below it. The whole image is always shown.",
-      background: "Used only when there's no desktop image. Same size as the desktop image.",
+      desktop: "Recommended: 1920 × 680 px (Width 1280–1920 px, Height 540–720 px). Keeps text nicely over the banner without getting cropped. Keep the left side uncluttered for text. JPG/WebP under 500 KB.",
+      mobile: "Optional. Recommended: 800 × 800 px (1:1 square) or 800 × 900 px. Shown on phones below 640 px width.",
+      background: "Used only when Desktop image is empty. Recommended: 1920 × 680 px.",
     },
   },
   promo: {
@@ -37,8 +37,8 @@ const IMAGE_SIZES: Record<
     mobile: { w: 400, h: 400 },
     background: { w: 400, h: 400 },
     hints: {
-      desktop: "Square product cut-out on a white or transparent background (PNG/WebP). Shown at about 144 × 128 on the card.",
-      mobile: "Used only when there's no desktop image.",
+      desktop: "Recommended: 400 × 400 px (1:1 square) product cut-out on white or transparent background (PNG/WebP). Rendered at 144 × 128 px on desktop & 96 × 96 px on mobile.",
+      mobile: "Used only when Desktop image is empty. Recommended: 400 × 400 px.",
       background: "Not used by promo cards.",
     },
   },
@@ -65,14 +65,13 @@ export function SlideForm({ banner, mode }: { banner?: Banner; mode: "create" | 
       "secondaryButtonText",
       "secondaryButtonLink",
       "textColor",
-      "overlayColor",
       "bannerHeight",
     ] as const;
     const texts: Record<string, string> = {};
     for (const k of textKeys) {
       const v = opt(fd, k);
       if (v !== undefined) texts[k] = v;
-      else if (mode === "edit" && !["textColor", "overlayColor"].includes(k)) texts[k] = "";
+      else if (mode === "edit" && k !== "textColor") texts[k] = "";
     }
     const body = {
       title: str(fd, "title"),
@@ -82,7 +81,6 @@ export function SlideForm({ banner, mode }: { banner?: Banner; mode: "create" | 
       backgroundImage: img("backgroundImage"),
       placement: str(fd, "placement") as BannerPlacement,
       textAlignment: str(fd, "textAlignment") as Banner["textAlignment"],
-      overlayOpacity: (num(fd, "overlayOpacity") ?? 0) / 100,
       displayOrder: num(fd, "displayOrder") ?? 0,
       startDate: date("startDate"),
       endDate: date("endDate"),
@@ -124,6 +122,18 @@ export function SlideForm({ banner, mode }: { banner?: Banner; mode: "create" | 
         </FormCard>
 
         <FormCard title="Images">
+          <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-950">
+            <span className="font-bold">Size Guide ({placement === "hero" ? "Hero Slider" : "Promo Cards"}): </span>
+            Desktop <strong className="font-black">{sizes.desktop.w} × {sizes.desktop.h} px</strong>
+            {" · "}
+            Mobile <strong className="font-black">{sizes.mobile.w} × {sizes.mobile.h} px</strong>
+            {placement === "hero" && (
+              <>
+                {" · "}
+                Background <strong className="font-black">{sizes.background.w} × {sizes.background.h} px</strong>
+              </>
+            )}
+          </div>
           <ImageUploadField
             kind="banner"
             label="Desktop image"
@@ -184,19 +194,7 @@ export function SlideForm({ banner, mode }: { banner?: Banner; mode: "create" | 
               { value: "right", label: "Right" },
             ]}
           />
-          <FormRow>
-            <Field label="Text colour" name="textColor" defaultValue={banner?.textColor} placeholder="#ffffff" />
-            <Field label="Overlay colour" name="overlayColor" defaultValue={banner?.overlayColor} placeholder="#0f172a" />
-          </FormRow>
-          <Field
-            label="Overlay opacity (%)"
-            name="overlayOpacity"
-            type="number"
-            min={0}
-            max={100}
-            defaultValue={Math.round((banner?.overlayOpacity ?? 0) * 100)}
-            hint="0 keeps the default gradient."
-          />
+          <Field label="Text colour" name="textColor" defaultValue={banner?.textColor} placeholder="#ffffff" />
           <Field label="Banner height" name="bannerHeight" defaultValue={banner?.bannerHeight} placeholder="e.g. 520px" />
         </FormCard>
       </div>

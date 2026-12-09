@@ -15,7 +15,7 @@ import { ArrowRightIcon, CartIcon } from "@/components/icons";
 const TABS: { label: string; status?: string }[] = [
   { label: "All" },
   { label: "Pending", status: "pending,confirmed" },
-  { label: "In Progress", status: "processing,packed,shipped,out_for_delivery" },
+  { label: "In Progress", status: "processing" },
   { label: "Delivered", status: "delivered" },
   { label: "Cancelled", status: "cancelled,failed" },
   { label: "Returned", status: "returned,refunded" },
@@ -59,7 +59,7 @@ export default function MyOrdersPage() {
             <Stat
               label="In Progress"
               value={String(
-                ["pending", "confirmed", "processing", "packed", "shipped", "out_for_delivery"].reduce(
+                ["pending", "confirmed", "processing"].reduce(
                   (s, k) => s + (stats.data!.byStatus[k as keyof typeof stats.data.byStatus] ?? 0),
                   0
                 )

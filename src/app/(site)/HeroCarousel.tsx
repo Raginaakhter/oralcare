@@ -11,9 +11,6 @@ export type HeroSlide = {
   mobileImg?: string;
   alt: string;
   textColor?: string;
-  overlayColor?: string;
-  /** 0–1; when set, replaces the default gradient with a flat tint. */
-  overlayOpacity?: number;
   tag: string;
   title: React.ReactNode;
   description: string;
@@ -106,7 +103,6 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       : mode === "stacked"
       ? `relative ${panelBg}`
       : `relative ${panelBg} md:absolute md:inset-0 md:bg-none`;
-  const tintVisibility = mode === "overlay" ? "" : mode === "stacked" ? "hidden" : "hidden md:block";
   const onImage = mode === "overlay";
 
   const deskRatio = ratioOf(current.img);
@@ -198,24 +194,6 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             </div>
           );
         })}
-
-        {/* Tint behind the text — only when the text sits on the image */}
-        <div className={`pointer-events-none absolute inset-0 ${tintVisibility}`}>
-          {current.overlayOpacity ? (
-            <div
-              className="absolute inset-0"
-              style={{ backgroundColor: current.overlayColor || "#0f172a", opacity: current.overlayOpacity }}
-            />
-          ) : (
-            <div
-              className={`absolute inset-0 ${
-                align === "center"
-                  ? "bg-slate-900/25"
-                  : `${align === "right" ? "bg-gradient-to-l" : "bg-gradient-to-r"} from-slate-900/50 via-slate-900/15 via-45% to-transparent`
-              }`}
-            />
-          )}
-        </div>
       </div>
 
       {/* Text — on the image when it fits, otherwise in a panel right below it */}

@@ -358,8 +358,6 @@ export interface Banner {
   secondaryButtonLink?: string;
   textAlignment: "left" | "center" | "right";
   textColor?: string;
-  overlayColor?: string;
-  overlayOpacity: number;
   bannerHeight?: string;
   displayOrder: number;
   startDate: ISODate | null;
@@ -649,9 +647,6 @@ export type OrderStatus =
   | "pending"
   | "confirmed"
   | "processing"
-  | "packed"
-  | "shipped"
-  | "out_for_delivery"
   | "delivered"
   | "cancelled"
   | "returned"
@@ -662,9 +657,6 @@ export const ORDER_STATUSES: OrderStatus[] = [
   "pending",
   "confirmed",
   "processing",
-  "packed",
-  "shipped",
-  "out_for_delivery",
   "delivered",
   "cancelled",
   "returned",
@@ -684,10 +676,7 @@ export const isDeletableOrder = (o: { status: OrderStatus; paymentStatus: string
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ["confirmed", "cancelled", "failed"],
   confirmed: ["processing", "cancelled"],
-  processing: ["packed", "cancelled"],
-  packed: ["shipped", "cancelled"],
-  shipped: ["out_for_delivery", "delivered", "returned"],
-  out_for_delivery: ["delivered", "returned"],
+  processing: ["delivered", "returned", "cancelled"],
   delivered: ["returned"],
   cancelled: [],
   returned: [],
@@ -696,7 +685,7 @@ export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 export const CUSTOMER_CANCELLABLE: OrderStatus[] = ["pending", "confirmed"];
-export const CANCEL_REQUESTABLE: OrderStatus[] = ["processing", "packed"];
+export const CANCEL_REQUESTABLE: OrderStatus[] = ["processing"];
 
 export type PaymentMethod = "cod" | "online";
 export type PaymentStatus =

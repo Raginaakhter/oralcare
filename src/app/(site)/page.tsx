@@ -6,7 +6,7 @@ import { SmartImage } from "@/components/SmartImage";
 import { Stars } from "@/components/Stars";
 import { DealCountdown } from "@/components/DealCountdown";
 import { NewsletterForm } from "@/components/NewsletterForm";
-import { categories as categoryArt } from "@/lib/site-data";
+import { categories as categoryArt, resolveCategoryImage } from "@/lib/site-data";
 import { formatPriceBDT, initials } from "@/lib/format";
 import {
   getActiveBanners,
@@ -90,8 +90,6 @@ function bannerToSlide(b: Banner): HeroSlide {
       b.secondaryButtonText && b.secondaryButtonLink ? { label: b.secondaryButtonText, href: b.secondaryButtonLink } : undefined,
     align: b.textAlignment,
     textColor: b.textColor,
-    overlayColor: b.overlayColor,
-    overlayOpacity: b.overlayOpacity,
   };
 }
 
@@ -99,29 +97,46 @@ function bannerToSlide(b: Banner): HeroSlide {
 
 function CategoryStrip({ categories }: { categories: Category[] }) {
   if (!categories.length) return null;
-  // Circle colours alternate; a category without its own image falls back to a bundled icon.
+  // Circle colours alternate; legacy placeholders or missing images fall back to crisp local product imagery.
   const items = categories.slice(0, 7).map((c, i) => {
     const art = categoryArt[i % categoryArt.length];
-    return { label: c.name, img: c.image || art.img, border: art.border, href: `/shop?category=${c.slug}` };
+    return {
+      label: c.name,
+      img: resolveCategoryImage(c, i),
+      bg: art.bg,
+      border: art.border,
+      href: `/shop?category=${c.slug}`,
+    };
   });
+
+  const gridCols =
+    items.length <= 4
+      ? "sm:grid-cols-4"
+      : items.length === 5
+      ? "sm:grid-cols-3 lg:grid-cols-5"
+      : items.length === 6
+      ? "sm:grid-cols-3 lg:grid-cols-6"
+      : "sm:grid-cols-4 lg:grid-cols-7";
 
   return (
     <section className="mt-8 sm:mt-12">
-      <div className="flex gap-3 overflow-x-auto pb-4 pt-1 no-scrollbar sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:gap-6 sm:overflow-visible">
+      <div className={`flex gap-3 overflow-x-auto pb-4 pt-1 no-scrollbar sm:grid ${gridCols} sm:gap-6 sm:overflow-visible`}>
         {items.map((c, i) => (
           <Link key={c.label} href={c.href} className="group flex shrink-0 w-24 sm:w-auto flex-col items-center text-center">
             <span
-              className={`flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-full border-[5px] sm:border-[6px] bg-white ${c.border} transition duration-500 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-brand/15`}
+              className={`flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-full border-[5px] sm:border-[6px] ${c.bg} ${c.border} shadow-sm transition duration-500 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-brand/15`}
             >
               <SmartImage
                 src={c.img}
                 alt={c.label}
                 width={96}
                 height={96}
-                className="h-14 w-14 sm:h-16 sm:w-16 rounded-full object-contain transition-transform duration-700 group-hover:scale-110 group-hover:rotate-3"
+                className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-110 group-hover:rotate-3"
               />
             </span>
-            <span className="mt-2 text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1 sm:line-clamp-none">{c.label}</span>
+            <span className="mt-2 flex min-h-[2rem] sm:min-h-[2.5rem] items-center justify-center text-xs sm:text-sm font-semibold leading-snug text-slate-800 line-clamp-2">
+              {c.label}
+            </span>
             <span
               className={`mt-0.5 inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium ${
                 i % 2 === 0 ? "text-brand-dark" : "text-brand-blue-dark"

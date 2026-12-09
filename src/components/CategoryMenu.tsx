@@ -131,7 +131,7 @@ export function CategoryMenu({ categories }: { categories: CategoryMenuItem[] })
                           alt=""
                           width={56}
                           height={56}
-                          className="h-11 w-11 object-contain transition-transform duration-300 group-hover/item:scale-110"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover/item:scale-110"
                         />
                       </span>
                       <span className="min-w-0">

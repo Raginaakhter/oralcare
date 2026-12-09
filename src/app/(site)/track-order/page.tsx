@@ -10,7 +10,7 @@ import { formatDate, formatDateTime, humanize } from "@/lib/format";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
 import { SearchIcon, TruckIcon } from "@/components/icons";
 
-const STEPS = ["pending", "confirmed", "processing", "packed", "shipped", "out_for_delivery", "delivered"] as const;
+const STEPS = ["pending", "confirmed", "processing", "delivered"] as const;
 
 export default function TrackOrderPage() {
   return (
@@ -116,7 +116,7 @@ function Tracker() {
             </div>
 
             {!offTrack && (
-              <div className="mt-6 grid grid-cols-7 gap-1">
+              <div className="mt-6 grid grid-cols-4 gap-1">
                 {STEPS.map((s, i) => (
                   <div key={s} className="text-center">
                     <div className={`mx-auto h-2 rounded-full ${i <= reached ? "bg-brand" : "bg-slate-200"}`} />

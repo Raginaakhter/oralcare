@@ -47,16 +47,62 @@ export default function BannersPage() {
           </Link>
         }
       />
-      <div className="mb-4 flex gap-2">
-        {(["hero", "promo"] as const).map((p) => (
-          <button
-            key={p}
-            onClick={() => setPlacement(p)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold ${placement === p ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}
-          >
-            {p === "hero" ? "Hero slider" : "Promo cards"}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2">
+          {(["hero", "promo"] as const).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPlacement(p)}
+              className={`rounded-full px-4 py-1.5 text-xs font-bold ${placement === p ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}
+            >
+              {p === "hero" ? "Hero slider" : "Promo cards"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Banner Image Size Guide */}
+      <div className="mb-5 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-xs text-slate-700">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-extrabold text-indigo-950">
+            Recommended Banner Image Sizes (Width × Height)
+          </span>
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-100">
+            JPG / PNG / WebP · Max 5 MB
+          </span>
+        </div>
+        {placement === "hero" ? (
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="rounded-xl bg-white p-3 ring-1 ring-indigo-100/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Desktop Banner</div>
+              <div className="mt-0.5 text-sm font-black text-slate-900">1920 × 680 px</div>
+              <div className="mt-0.5 text-[11px] text-slate-500">Min width: 1280 px · Height capped at 540 px on screen (16:6 / 16:9 OK)</div>
+            </div>
+            <div className="rounded-xl bg-white p-3 ring-1 ring-indigo-100/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Mobile Banner (Optional)</div>
+              <div className="mt-0.5 text-sm font-black text-slate-900">800 × 800 px</div>
+              <div className="mt-0.5 text-[11px] text-slate-500">1:1 square (or 800 × 900 px portrait) for crisp phone display</div>
+            </div>
+            <div className="rounded-xl bg-white p-3 ring-1 ring-indigo-100/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Background Image (Fallback)</div>
+              <div className="mt-0.5 text-sm font-black text-slate-900">1920 × 680 px</div>
+              <div className="mt-0.5 text-[11px] text-slate-500">Used only if Desktop Banner is empty</div>
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="rounded-xl bg-white p-3 ring-1 ring-indigo-100/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Promo Card Product Image</div>
+              <div className="mt-0.5 text-sm font-black text-slate-900">400 × 400 px (or 500 × 500 px)</div>
+              <div className="mt-0.5 text-[11px] text-slate-500">1:1 square PNG/WebP cut-out · Rendered at 144 × 128 px on desktop &amp; 96 × 96 px on mobile</div>
+            </div>
+            <div className="rounded-xl bg-white p-3 ring-1 ring-indigo-100/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Mobile Image (Optional)</div>
+              <div className="mt-0.5 text-sm font-black text-slate-900">400 × 400 px</div>
+              <div className="mt-0.5 text-[11px] text-slate-500">Used only if Desktop/Promo image is empty</div>
+            </div>
+          </div>
+        )}
       </div>
       {list.loading ? (
         <Loader />

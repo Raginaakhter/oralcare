@@ -1,6 +1,6 @@
 import { PageHero } from "@/components/SiteShell";
 import { SmartImage } from "@/components/SmartImage";
-import { categories as fallbackArt } from "@/lib/site-data";
+import { categories as fallbackArt, resolveCategoryImage } from "@/lib/site-data";
 import { getCategories, getProducts } from "@/lib/api/server";
 import Link from "next/link";
 import { ArrowRightIcon, SparkIcon } from "@/components/icons";
@@ -25,13 +25,13 @@ export default async function CategoriesPage() {
     slug: c.slug,
     title: c.name,
     desc: c.description || "Authentic, dentist-approved products.",
-    img: c.image || cardStyles[i % cardStyles.length].img,
+    img: resolveCategoryImage(c, i),
     bg: cardStyles[i % cardStyles.length].bg,
     count: counts[i].total,
   }));
   const round = list.map((c, i) => {
     const art = fallbackArt[i % fallbackArt.length];
-    return { label: c.name, img: c.image || art.img, bg: art.bg, ring: art.ring, href: `/shop?category=${c.slug}` };
+    return { label: c.name, img: resolveCategoryImage(c, i), bg: art.bg, ring: art.ring, href: `/shop?category=${c.slug}` };
   });
 
   return (
@@ -73,14 +73,13 @@ export default async function CategoriesPage() {
                     <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
-                <div className="relative h-32 w-32 shrink-0 sm:h-40 sm:w-40">
+                <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl sm:h-40 sm:w-40">
                   <SmartImage
                     src={c.img}
                     alt={c.title}
                     fill
                     sizes="160px"
-                    className="object-contain transition-transform duration-500 group-hover:scale-110"
-                    style={{ mixBlendMode: "multiply" }}
+                    className="object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                 </div>
               </Link>
@@ -91,7 +90,17 @@ export default async function CategoriesPage() {
         {/* Round category strip */}
         <div className="mt-14">
           <h2 className="mb-6 text-xl font-extrabold text-slate-900">Quick Browse</h2>
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-7">
+          <div
+            className={`grid grid-cols-2 gap-6 sm:grid-cols-3 ${
+              round.length <= 4
+                ? "lg:grid-cols-4"
+                : round.length === 5
+                ? "lg:grid-cols-5"
+                : round.length === 6
+                ? "lg:grid-cols-6"
+                : "lg:grid-cols-7"
+            }`}
+          >
             {round.map((c, i) => (
               <Link
                 key={c.label}
@@ -109,7 +118,7 @@ export default async function CategoriesPage() {
                     className="h-full w-full object-cover transition-transform group-hover:scale-110"
                   />
                 </span>
-                <span className="mt-3 text-sm font-semibold text-slate-800">{c.label}</span>
+                <span className="mt-3 flex min-h-[2.5rem] items-center justify-center text-sm font-semibold text-slate-800">{c.label}</span>
                 <span
                   className={`mt-1 text-xs font-medium ${
                     i % 2 === 0 ? "text-brand-dark" : "text-brand-blue-dark"

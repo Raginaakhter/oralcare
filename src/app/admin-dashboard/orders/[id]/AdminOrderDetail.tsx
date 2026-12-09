@@ -244,7 +244,7 @@ export function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }
                 </ol>
               </div>
             ) : (
-              <p className="text-sm text-slate-500">No courier assigned. Assign one before marking the order shipped.</p>
+              <p className="text-sm text-slate-500">No courier assigned yet.</p>
             )}
           </Card>
 
@@ -403,9 +403,6 @@ export function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }
                 </option>
               ))}
             </select>
-            {nextStatuses.includes("shipped") && !shipment && (
-              <p className="text-xs font-semibold text-amber-700">Assign a courier before marking as shipped.</p>
-            )}
             <input name="note" placeholder="Internal note (optional)" className={inputCls} />
             <input name="customerNote" placeholder="Message to customer (optional)" className={inputCls} />
           </FormDialog>

@@ -15,7 +15,7 @@ import {
   TiktokIcon,
   WhatsappIcon,
 } from "@/components/icons";
-import { categories as fallbackCategories } from "@/lib/site-data";
+import { categories as fallbackCategories, resolveCategoryImage } from "@/lib/site-data";
 import { getCategories, getPublicFooter, getPublicSettings, getShippingMethods, getStoreInfo } from "@/lib/api/server";
 import type { StoreInfo } from "@/lib/store-info";
 import { AnnouncementBar, Header, FloatingWhatsapp, type SiteContact } from "@/components/SiteShell";
@@ -35,7 +35,7 @@ export async function SiteTop() {
   const contact = contactFrom(info);
   const menuCategories: MenuCategory[] = categories.map((c, i) => {
     const art = fallbackCategories[i % fallbackCategories.length];
-    return { label: c.name, href: `/shop?category=${c.slug}`, img: c.image || art.img, bg: art.bg, ring: art.ring };
+    return { label: c.name, href: `/shop?category=${c.slug}`, img: resolveCategoryImage(c, i), bg: art.bg, ring: art.ring };
   });
   return (
     <>
@@ -139,7 +139,7 @@ async function CategoriesDropdown() {
   const categories = apiCategories.map((c, i) => ({
     label: c.name,
     href: `/shop?category=${c.slug}`,
-    img: c.image || fallbackCategories[i % fallbackCategories.length].img,
+    img: resolveCategoryImage(c, i),
     description: c.description,
   }));
   return <CategoryMenu categories={categories} />;
