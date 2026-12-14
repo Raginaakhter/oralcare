@@ -50,9 +50,7 @@ export const metadata: Metadata = {
     images: ["/images/logo.png"],
   },
   robots: { index: true, follow: true },
-  icons: {
-    icon: "/favicon.ico",
-  },
+  // Tab / home-screen icons come from app/favicon.ico, app/icon.png and app/apple-icon.png.
 };
 
 export const viewport: Viewport = {
