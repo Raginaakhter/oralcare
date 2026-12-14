@@ -205,7 +205,7 @@ export default function FAQPage() {
           </div>
 
           {/* Aside support cards */}
-          <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+          <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
             <div className="rounded-3xl bg-gradient-to-br from-brand via-brand to-brand-blue p-6 text-white shadow-xl shadow-brand/20">
               <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-md">
                 <HeadsetIcon className="h-5 w-5" />

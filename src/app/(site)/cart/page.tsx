@@ -289,7 +289,7 @@ export default function CartPage() {
             </div>
 
             {/* Order Summary */}
-            <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+            <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
               <div className="overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-slate-100 shadow-sm">
                 <h3 className="text-lg font-extrabold text-slate-900">Order Summary</h3>
 

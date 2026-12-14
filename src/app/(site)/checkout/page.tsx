@@ -451,7 +451,7 @@ function Checkout() {
             </Section>
           </div>
 
-          <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+          <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
             <div className="overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-slate-200 shadow-sm">
               <h3 className="text-lg font-black text-slate-900">Order Summary</h3>
 

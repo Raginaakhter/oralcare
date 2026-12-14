@@ -168,7 +168,10 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 alt={slide.alt}
                 fill
                 preload={i === 0}
-                loading={i === 0 ? "eager" : "lazy"}
+                // Later slides become the LCP when autoplay shows them, so they must not be
+                // lazy; low priority keeps them from competing with the first slide.
+                loading="eager"
+                fetchPriority={i === 0 ? undefined : "low"}
                 sizes="100vw"
                 style={{ objectPosition: place || mode === "auto" ? pinnedPosition : slide.objectPosition ?? "center" }}
                 className={`object-contain ${slide.mobileImg ? "hidden sm:block" : ""}`}
@@ -180,7 +183,8 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   alt={slide.alt}
                   fill
                   preload={i === 0}
-                  loading={i === 0 ? "eager" : "lazy"}
+                  loading="eager"
+                  fetchPriority={i === 0 ? undefined : "low"}
                   sizes="100vw"
                   className="object-contain sm:hidden"
                   onLoad={measure(slide.mobileImg)}

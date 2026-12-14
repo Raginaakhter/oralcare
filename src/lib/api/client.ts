@@ -181,6 +181,14 @@ export async function request<T>(
     });
   } catch (err) {
     if ((err as Error)?.name === "AbortError") throw err;
+    // Storefront readers swallow errors and render empty sections; log the cause
+    // on the server so it shows up in `pm2 logs` instead of failing silently.
+    if (typeof window === "undefined") {
+      const cause = (err as { cause?: { code?: string; message?: string } })?.cause;
+      console.error(
+        `[api] ${method} ${API_BASE}${path} failed: ${cause?.code ?? ""} ${cause?.message ?? (err as Error)?.message ?? err}`
+      );
+    }
     throw new ApiError(
       "Cannot reach the server. Check your connection and try again.",
       0
@@ -197,6 +205,9 @@ export async function request<T>(
 
   if (!res.ok) {
     const env = typeof parsed === "object" && parsed ? parsed : null;
+    if (typeof window === "undefined" && res.status >= 500) {
+      console.error(`[api] ${method} ${API_BASE}${path} → HTTP ${res.status}`);
+    }
     throw new ApiError(
       env?.message || (typeof parsed === "string" && parsed) || `Request failed (${res.status})`,
       res.status,

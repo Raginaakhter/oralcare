@@ -13,7 +13,6 @@ import {
   WhatsappIcon,
   TagIcon,
   ArrowRightIcon,
-  SparkIcon,
   GridIcon,
 } from "@/components/icons";
 

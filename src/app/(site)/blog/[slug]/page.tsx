@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArticleDetailClient } from "@/components/ArticleDetailClient";
 import { getBlogPost, getBlogPosts, getProduct } from "@/lib/api/server";
 import type { Product } from "@/lib/api/types";
+import { assetUrl } from "@/lib/api/config";
 
 /** Placeholder used only when no posts are published/reachable at build time. */
 const FALLBACK_SLUG = "__no-post__";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">) {
   return {
     title: post.metaTitle || `${post.title} - OralCareBD Dental Guide`,
     description: post.metaDescription || post.excerpt,
-    openGraph: { title: post.title, description: post.excerpt, ...(post.coverImage ? { images: [post.coverImage] } : {}) },
+    openGraph: { title: post.title, description: post.excerpt, ...(post.coverImage ? { images: [assetUrl(post.coverImage)] } : {}) },
   };
 }
 

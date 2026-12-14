@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { API_URL, uploadsApi } from "@/lib/api";
+import { uploadsApi } from "@/lib/api";
 import { SmartImage } from "@/components/SmartImage";
 import { useAdminAction } from "./AdminShell";
 
 /**
  * Image picked from the device (no URL typing). Uploads go to
  * POST /admin/uploads/{banner|footer|content|product}; the returned /uploads/...
- * path is made absolute because the CMS schemas only accept full URLs.
+ * path is stored as is (relative, environment-independent).
  * The value travels in a hidden input named `name`.
  */
 export function ImageUploadField({
@@ -43,9 +43,10 @@ export function ImageUploadField({
     const r = await run(() => uploadsApi[kind](file), "Image uploaded");
     setBusy(false);
     if (r) {
-      const abs = r.url.startsWith("http") ? r.url : `${API_URL}${r.url}`;
-      setValue(abs);
-      setUploaded({ id: r.id, url: abs });
+      // Store the path as returned (/uploads/...), never an absolute URL: assetUrl()
+      // adds the right API origin when shown, so the value works in every environment.
+      setValue(r.url);
+      setUploaded({ id: r.id, url: r.url });
     }
     if (fileRef.current) fileRef.current.value = "";
   };
