@@ -35,8 +35,8 @@ export function AnnouncementBar({
       ? [{ icon: <TruckIcon className="h-3.5 w-3.5" />, text: `Free Delivery over ৳${freeShippingThreshold.toLocaleString("en-US")}` }]
       : [{ icon: <TruckIcon className="h-3.5 w-3.5" />, text: "Delivery to all 64 districts" }]),
     { icon: <SparkIcon className="h-3.5 w-3.5" />, text: "100% Authentic Products" },
-    ...(returnDays ? [{ icon: <SparkIcon className="h-3.5 w-3.5" />, text: `${returnDays} Day${returnDays === 1 ? "" : "s"} Easy Return` }] : []),
-    { icon: <SparkIcon className="h-3.5 w-3.5" />, text: "Dentist Approved" },
+    // ...(returnDays ? [{ icon: <SparkIcon className="h-3.5 w-3.5" />, text: `${returnDays} Day${returnDays === 1 ? "" : "s"} Easy Return` }] : []),
+    // { icon: <SparkIcon className="h-3.5 w-3.5" />, text: "Dentist Approved" },
     ...(codAvailable ? [{ icon: <SparkIcon className="h-3.5 w-3.5" />, text: "Cash on Delivery Available" }] : []),
   ];
   const loop = [...ticker, ...ticker];
